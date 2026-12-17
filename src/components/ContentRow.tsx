@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
-import { useRef } from "react";
+import { MouseEvent, useRef, useState } from "react";
 import { MovieCard } from "@/components/MovieCard";
 import { Title } from "@/types/moviesta";
 
@@ -15,6 +15,11 @@ interface ContentRowProps {
 
 export function ContentRow({ title, subtitle, items, seeAllHref }: ContentRowProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const isDownRef = useRef(false);
+  const startXRef = useRef(0);
+  const scrollLeftRef = useRef(0);
+  const didDragRef = useRef(false);
+  const [isDragging, setIsDragging] = useState(false);
 
   const scrollByAmount = (direction: "left" | "right") => {
     if (!scrollRef.current) return;
@@ -23,6 +28,43 @@ export function ContentRow({ title, subtitle, items, seeAllHref }: ContentRowPro
       left: direction === "left" ? -offset : offset,
       behavior: "smooth",
     });
+  };
+
+  const handleMouseDown = (e: MouseEvent<HTMLDivElement>) => {
+    if (!scrollRef.current || e.button !== 0) return;
+    isDownRef.current = true;
+    didDragRef.current = false;
+    startXRef.current = e.pageX - scrollRef.current.offsetLeft;
+    scrollLeftRef.current = scrollRef.current.scrollLeft;
+  };
+
+  const handleMouseMove = (e: MouseEvent<HTMLDivElement>) => {
+    if (!isDownRef.current || !scrollRef.current) return;
+    const x = e.pageX - scrollRef.current.offsetLeft;
+    const walk = x - startXRef.current;
+    if (Math.abs(walk) > 6) {
+      if (!didDragRef.current) {
+        didDragRef.current = true;
+        setIsDragging(true);
+      }
+      e.preventDefault();
+      scrollRef.current.scrollLeft = scrollLeftRef.current - walk;
+    }
+  };
+
+  const stopDragging = () => {
+    isDownRef.current = false;
+    if (isDragging) {
+      setIsDragging(false);
+    }
+  };
+
+  const handleClickCapture = (e: MouseEvent<HTMLDivElement>) => {
+    if (didDragRef.current) {
+      e.preventDefault();
+      e.stopPropagation();
+      didDragRef.current = false;
+    }
   };
 
   return (
@@ -75,7 +117,17 @@ export function ContentRow({ title, subtitle, items, seeAllHref }: ContentRowPro
       ) : (
         <div
           ref={scrollRef}
-          className="no-scrollbar -mx-4 flex gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0 snap-x snap-mandatory"
+          onMouseDown={handleMouseDown}
+          onMouseMove={handleMouseMove}
+          onMouseUp={stopDragging}
+          onMouseLeave={stopDragging}
+          onClickCapture={handleClickCapture}
+          onDragStart={(e) => e.preventDefault()}
+          className={`no-scrollbar -mx-4 flex gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0 select-none ${
+            isDragging
+              ? "cursor-grabbing snap-none"
+              : "cursor-grab snap-x snap-mandatory"
+          }`}
         >
           {items.map((item) => (
             <div

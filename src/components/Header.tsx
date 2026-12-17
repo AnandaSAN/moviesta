@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Film, Heart, Menu, Search, ShieldCheck, X } from "lucide-react";
+import { Film, Heart, Menu, Search, X } from "lucide-react";
 import { FormEvent, useState } from "react";
 import { useMoviesta } from "@/context/MoviestaContext";
 
@@ -79,7 +79,7 @@ export function Header() {
           })}
         </nav>
 
-        {/* Desktop Search + Admin */}
+        {/* Desktop Search */}
         <div className="hidden md:flex items-center gap-3">
           <form onSubmit={handleQuickSearch} className="relative">
             <label htmlFor="header-search" className="sr-only">
@@ -95,14 +95,6 @@ export function Header() {
               className="w-48 lg:w-60 rounded-full border border-slate-700/80 bg-[#121722] py-1.5 pl-9 pr-3 text-sm text-white placeholder:text-slate-400 focus:border-rose-500 focus:outline-none"
             />
           </form>
-
-          <Link
-            href="/admin"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-[#121722] px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-rose-500/60 hover:text-white"
-          >
-            <ShieldCheck className="h-4 w-4 text-rose-400" />
-            <span>Panel Admin</span>
-          </Link>
         </div>
 
         {/* Mobile Menu Button */}
@@ -159,14 +151,6 @@ export function Header() {
                 </Link>
               );
             })}
-            <Link
-              href="/admin"
-              onClick={() => setMobileMenuOpen(false)}
-              className="mt-1 flex items-center gap-2 rounded-lg border border-slate-800 bg-[#121722] px-3 py-2.5 text-sm font-medium text-slate-200 hover:border-rose-500/60"
-            >
-              <ShieldCheck className="h-4 w-4 text-rose-400" />
-              <span>Panel Admin Demo</span>
-            </Link>
           </nav>
         </div>
       )}

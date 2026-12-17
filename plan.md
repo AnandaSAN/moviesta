@@ -17,7 +17,7 @@
   - [x] Simulasi sesi login demo admin di `localStorage`
 
 ## 3. Komponen Public (`src/components/`)
-- [x] `Header` — navigasi responsif, link ke Beranda, Katalog, Favorit, pencarian cepat, dan tautan ke Panel Admin
+- [x] `Header` — navigasi responsif, link ke Beranda, Katalog, Favorit, dan pencarian cepat (akses `/admin` langsung melalui URL)
 - [x] `HeroBanner` — backdrop lebar dengan gradasi gelap, judul, sinopsis singkat, genre, tombol “Lihat Detail” & “Putar Trailer”, serta kontrol slide untuk multi-unggulan
 - [x] `ContentRow` — baris horizontal katalog (Populer Hari Ini, Baru Ditambahkan, Series Pilihan)
 - [x] `MovieCard` — poster dengan fallback visual, judul, tahun, rating, badge tipe, kontrol favorit ramah layar sentuh, hover state halus

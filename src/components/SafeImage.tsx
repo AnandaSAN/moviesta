@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Film } from "lucide-react";
 
 interface SafeImageProps {
@@ -11,7 +11,7 @@ interface SafeImageProps {
   variant?: "poster" | "backdrop";
 }
 
-export function SafeImage({
+function SafeImageInner({
   src,
   alt,
   className = "",
@@ -19,11 +19,17 @@ export function SafeImage({
   variant = "poster",
 }: SafeImageProps) {
   const [hasError, setHasError] = useState(false);
-  const [isLoaded, setIsLoaded] = useState(false);
+  const imgRef = useRef<HTMLImageElement>(null);
 
-  const showFallback = !src || hasError;
+  useEffect(() => {
+    const img = imgRef.current;
+    if (img && img.complete && img.naturalWidth === 0) {
+      const raf = window.requestAnimationFrame(() => setHasError(true));
+      return () => window.cancelAnimationFrame(raf);
+    }
+  }, [src]);
 
-  if (showFallback) {
+  if (!src || hasError) {
     return (
       <div
         role="img"
@@ -45,23 +51,20 @@ export function SafeImage({
 
   return (
     <div className={`relative overflow-hidden bg-[#121722] ${className}`}>
-      {!isLoaded && (
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 animate-pulse bg-gradient-to-br from-[#19202e] to-[#121722]"
-        />
-      )}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
+        ref={imgRef}
         src={src}
         alt={alt}
         loading="lazy"
-        onLoad={() => setIsLoaded(true)}
+        draggable={false}
         onError={() => setHasError(true)}
-        className={`h-full w-full object-cover transition-opacity duration-300 ${
-          isLoaded ? "opacity-100" : "opacity-0"
-        }`}
+        className="h-full w-full select-none object-cover"
       />
     </div>
   );
+}
+
+export function SafeImage(props: SafeImageProps) {
+  return <SafeImageInner key={props.src} {...props} />;
 }

@@ -31,9 +31,6 @@ export function Footer() {
             <Link href="/favorites" className="hover:text-rose-400 transition">
               Favorit
             </Link>
-            <Link href="/admin" className="hover:text-rose-400 transition">
-              Panel Admin
-            </Link>
           </div>
         </div>
 

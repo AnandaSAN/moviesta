@@ -20,8 +20,9 @@ export function MovieCard({ item }: MovieCardProps) {
       <div className="relative aspect-[2/3] w-full overflow-hidden">
         <Link
           href={`/title/${item.id}`}
+          draggable={false}
           aria-label={`Lihat detail ${item.title}`}
-          className="block h-full w-full"
+          className="block h-full w-full select-none"
         >
           <SafeImage
             src={item.posterUrl}
