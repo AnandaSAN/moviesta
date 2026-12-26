@@ -9,6 +9,7 @@ interface SafeImageProps {
   className?: string;
   fallbackLabel?: string;
   variant?: "poster" | "backdrop";
+  priority?: boolean;
 }
 
 function SafeImageInner({
@@ -17,6 +18,7 @@ function SafeImageInner({
   className = "",
   fallbackLabel,
   variant = "poster",
+  priority = false,
 }: SafeImageProps) {
   const [hasError, setHasError] = useState(false);
   const imgRef = useRef<HTMLImageElement>(null);
@@ -34,29 +36,28 @@ function SafeImageInner({
       <div
         role="img"
         aria-label={alt}
-        className={`flex flex-col items-center justify-center bg-gradient-to-br from-[#19202e] via-[#121722] to-[#0b0e14] text-slate-400 select-none p-4 text-center ${className}`}
+        className={`flex flex-col items-center justify-center bg-panel text-white/70 select-none p-4 text-center ${className}`}
       >
-        <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-rose-500/10 border border-rose-500/20 text-rose-400">
-          <Film className="h-6 w-6" />
-        </div>
-        <span className="text-xs font-medium text-slate-300 line-clamp-2 max-w-[16ch]">
+        <Film className="mb-2 h-8 w-8" strokeWidth={1.5} />
+        <span className="text-xs font-medium text-white line-clamp-2 max-w-[16ch]">
           {fallbackLabel || alt}
         </span>
-        <span className="mt-1 text-[10px] uppercase tracking-wider text-slate-500">
-          {variant === "backdrop" ? "Backdrop Tidak Tersedia" : "Poster Tidak Tersedia"}
+        <span className="mt-1 text-[11px]">
+          {variant === "backdrop" ? "Backdrop tidak tersedia" : "Poster tidak tersedia"}
         </span>
       </div>
     );
   }
 
   return (
-    <div className={`relative overflow-hidden bg-[#121722] ${className}`}>
+    <div className={`relative overflow-hidden bg-panel ${className}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         ref={imgRef}
         src={src}
         alt={alt}
-        loading="lazy"
+        loading={priority ? "eager" : "lazy"}
+        fetchPriority={priority ? "high" : "auto"}
         draggable={false}
         onError={() => setHasError(true)}
         className="h-full w-full select-none object-cover"

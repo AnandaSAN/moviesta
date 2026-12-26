@@ -15,6 +15,15 @@ interface CatalogFiltersProps {
   onReset: () => void;
 }
 
+const TYPE_OPTIONS: { value: "all" | ContentType; label: string }[] = [
+  { value: "all", label: "Semua" },
+  { value: "movie", label: "Film" },
+  { value: "series", label: "Series" },
+];
+
+const SELECT_CLASS =
+  "rounded-full border border-white/20 bg-panel px-4 py-2.5 text-sm text-white transition hover:border-white/50";
+
 export function CatalogFilters({
   selectedType,
   onTypeChange,
@@ -26,17 +35,10 @@ export function CatalogFilters({
   hasActiveFilters,
   onReset,
 }: CatalogFiltersProps) {
-  const typeOptions: { value: "all" | ContentType; label: string }[] = [
-    { value: "all", label: "Semua" },
-    { value: "movie", label: "Film" },
-    { value: "series", label: "Series" },
-  ];
-
   return (
-    <div className="flex flex-col gap-4 rounded-2xl border border-slate-800/80 bg-[#121722] p-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-      {/* Type filter tabs */}
+    <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
       <div className="flex items-center gap-2" role="group" aria-label="Filter tipe konten">
-        {typeOptions.map((option) => {
+        {TYPE_OPTIONS.map((option) => {
           const active = selectedType === option.value;
           return (
             <button
@@ -44,10 +46,10 @@ export function CatalogFilters({
               type="button"
               onClick={() => onTypeChange(option.value)}
               aria-pressed={active}
-              className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition sm:text-sm ${
+              className={`rounded-full px-5 py-2.5 text-sm font-bold transition ${
                 active
-                  ? "bg-rose-500 text-white shadow-md shadow-rose-500/25"
-                  : "bg-[#19202e] text-slate-300 hover:bg-slate-800 hover:text-white"
+                  ? "bg-primary hover:bg-primary-hover"
+                  : "bg-panel text-white/80 hover:bg-[#40464a] hover:text-white"
               }`}
             >
               {option.label}
@@ -56,52 +58,41 @@ export function CatalogFilters({
         })}
       </div>
 
-      {/* Genre & Sort selects */}
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-2">
-          <label htmlFor="filter-genre" className="text-xs font-medium text-slate-400">
-            Genre:
-          </label>
-          <select
-            id="filter-genre"
-            value={selectedGenre}
-            onChange={(e) => onGenreChange(e.target.value)}
-            className="rounded-lg border border-slate-700 bg-[#19202e] px-3 py-2 text-xs font-medium text-white focus:border-rose-500 focus:outline-none sm:text-sm"
-          >
-            <option value="all">Semua Genre</option>
-            {genres.map((genre) => (
-              <option key={genre} value={genre}>
-                {genre}
-              </option>
-            ))}
-          </select>
-        </div>
+        <select
+          aria-label="Genre"
+          value={selectedGenre}
+          onChange={(e) => onGenreChange(e.target.value)}
+          className={SELECT_CLASS}
+        >
+          <option value="all">Semua Genre</option>
+          {genres.map((genre) => (
+            <option key={genre} value={genre}>
+              {genre}
+            </option>
+          ))}
+        </select>
 
-        <div className="flex items-center gap-2">
-          <label htmlFor="sort-by" className="text-xs font-medium text-slate-400">
-            Urutkan:
-          </label>
-          <select
-            id="sort-by"
-            value={sortBy}
-            onChange={(e) => onSortChange(e.target.value as SortOption)}
-            className="rounded-lg border border-slate-700 bg-[#19202e] px-3 py-2 text-xs font-medium text-white focus:border-rose-500 focus:outline-none sm:text-sm"
-          >
-            <option value="popular">Terpopuler</option>
-            <option value="newest">Terbaru</option>
-            <option value="rating">Rating Tertinggi</option>
-            <option value="title">Judul (A–Z)</option>
-          </select>
-        </div>
+        <select
+          aria-label="Urutkan"
+          value={sortBy}
+          onChange={(e) => onSortChange(e.target.value as SortOption)}
+          className={SELECT_CLASS}
+        >
+          <option value="popular">Terpopuler</option>
+          <option value="newest">Terbaru</option>
+          <option value="rating">Rating Tertinggi</option>
+          <option value="title">Judul (A–Z)</option>
+        </select>
 
         {hasActiveFilters && (
           <button
             type="button"
             onClick={onReset}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-transparent px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-rose-500/50 hover:text-rose-300"
+            className="inline-flex items-center gap-2 rounded-full px-3 py-2.5 text-sm text-white/80 transition hover:bg-white/10 hover:text-white"
           >
-            <RotateCcw className="h-3.5 w-3.5" />
-            <span>Reset</span>
+            <RotateCcw className="h-4 w-4" />
+            Reset
           </button>
         )}
       </div>

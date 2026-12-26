@@ -12,23 +12,29 @@ import {
   loadAdminAuth,
   loadFavorites,
   loadOrInitTitles,
+  loadWatchHistory,
   resetTitlesToDefault,
   saveAdminAuth,
   saveFavorites,
   saveTitles,
+  saveWatchHistory,
   slugifyTitle,
 } from "@/lib/storage";
-import { Title, TitleFormValues } from "@/types/moviesta";
+import { Title, TitleFormValues, WatchEntry } from "@/types/moviesta";
+
+const MAX_WATCH_HISTORY = 12;
 
 interface StoreSnapshot {
   titles: Title[];
   favorites: string[];
+  watchHistory: WatchEntry[];
   isAdminLoggedIn: boolean;
 }
 
 const SERVER_SNAPSHOT: StoreSnapshot = {
   titles: INITIAL_TITLES,
   favorites: [],
+  watchHistory: [],
   isAdminLoggedIn: false,
 };
 
@@ -40,6 +46,7 @@ function getClientSnapshot(): StoreSnapshot {
     clientSnapshot = {
       titles: loadOrInitTitles(),
       favorites: loadFavorites(),
+      watchHistory: loadWatchHistory(),
       isAdminLoggedIn: loadAdminAuth(),
     };
   }
@@ -68,10 +75,12 @@ const emptySubscribe = () => () => {};
 interface MoviestaContextValue {
   titles: Title[];
   favorites: string[];
+  watchHistory: WatchEntry[];
   isHydrated: boolean;
   isAdminLoggedIn: boolean;
   toggleFavorite: (id: string) => void;
   isFavorite: (id: string) => boolean;
+  recordWatchProgress: (entry: WatchEntry) => void;
   getTitleById: (id: string) => Title | undefined;
   addTitle: (values: TitleFormValues) => Title;
   updateTitle: (id: string, values: TitleFormValues) => Title | null;
@@ -96,7 +105,7 @@ export function MoviestaProvider({ children }: { children: React.ReactNode }) {
     () => false
   );
 
-  const { titles, favorites, isAdminLoggedIn } = snapshot;
+  const { titles, favorites, watchHistory, isAdminLoggedIn } = snapshot;
 
   const toggleFavorite = useCallback((id: string) => {
     updateClientSnapshot((prev) => {
@@ -112,6 +121,17 @@ export function MoviestaProvider({ children }: { children: React.ReactNode }) {
     (id: string) => favorites.includes(id),
     [favorites]
   );
+
+  // Most recent first; a finished or restarted title (progress 0 or 100) is dropped.
+  const recordWatchProgress = useCallback((entry: WatchEntry) => {
+    updateClientSnapshot((prev) => {
+      const others = prev.watchHistory.filter((item) => item.id !== entry.id);
+      const isPartial = entry.progress > 0 && entry.progress < 100;
+      const next = (isPartial ? [entry, ...others] : others).slice(0, MAX_WATCH_HISTORY);
+      saveWatchHistory(next);
+      return { ...prev, watchHistory: next };
+    });
+  }, []);
 
   const getTitleById = useCallback(
     (id: string) => titles.find((item) => item.id === id),
@@ -203,10 +223,12 @@ export function MoviestaProvider({ children }: { children: React.ReactNode }) {
     () => ({
       titles,
       favorites,
+      watchHistory,
       isHydrated,
       isAdminLoggedIn,
       toggleFavorite,
       isFavorite,
+      recordWatchProgress,
       getTitleById,
       addTitle,
       updateTitle,
@@ -219,10 +241,12 @@ export function MoviestaProvider({ children }: { children: React.ReactNode }) {
     [
       titles,
       favorites,
+      watchHistory,
       isHydrated,
       isAdminLoggedIn,
       toggleFavorite,
       isFavorite,
+      recordWatchProgress,
       getTitleById,
       addTitle,
       updateTitle,

@@ -11,8 +11,9 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SafeImage } from "@/components/SafeImage";
+import { useMoviesta } from "@/context/MoviestaContext";
 import { Title } from "@/types/moviesta";
 
 interface VideoPlayerDemoProps {
@@ -26,9 +27,19 @@ export function VideoPlayerDemo({
   seasonParam,
   episodeParam,
 }: VideoPlayerDemoProps) {
+  const { watchHistory, recordWatchProgress } = useMoviesta();
+  const hasStartedRef = useRef(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
-  const [progress, setProgress] = useState(18);
+  const [progress, setProgress] = useState(() => {
+    const saved = watchHistory.find(
+      (entry) =>
+        entry.id === item.id &&
+        entry.season === seasonParam &&
+        entry.episode === episodeParam
+    );
+    return saved?.progress ?? 0;
+  });
   const [quality, setQuality] = useState<"1080p" | "720p" | "480p">("1080p");
 
   // Simulate playback progress when playing
@@ -46,6 +57,23 @@ export function VideoPlayerDemo({
 
     return () => window.clearInterval(timer);
   }, [isPlaying]);
+
+  // Save progress every 5% while playing, and immediately on pause or finish
+  useEffect(() => {
+    if (!hasStartedRef.current) return;
+    if (isPlaying && progress % 5 !== 0) return;
+    recordWatchProgress({
+      id: item.id,
+      progress,
+      season: seasonParam,
+      episode: episodeParam,
+    });
+  }, [isPlaying, progress, item.id, seasonParam, episodeParam, recordWatchProgress]);
+
+  const togglePlay = () => {
+    hasStartedRef.current = true;
+    setIsPlaying((prev) => !prev);
+  };
 
   const activeEpisode =
     item.type === "series" && seasonParam && episodeParam
@@ -98,7 +126,7 @@ export function VideoPlayerDemo({
           <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center">
             <button
               type="button"
-              onClick={() => setIsPlaying((prev) => !prev)}
+              onClick={togglePlay}
               aria-label={isPlaying ? "Jeda pemutar demo" : "Putar demo"}
               className="flex h-16 w-16 items-center justify-center rounded-full bg-rose-500 text-white shadow-xl shadow-rose-500/40 transition hover:scale-105 hover:bg-rose-400 active:scale-95 sm:h-20 sm:w-20"
             >
@@ -142,7 +170,7 @@ export function VideoPlayerDemo({
               <div className="flex items-center gap-2 sm:gap-3">
                 <button
                   type="button"
-                  onClick={() => setIsPlaying((prev) => !prev)}
+                  onClick={togglePlay}
                   className="rounded-lg bg-white/10 p-2 text-white transition hover:bg-white/20"
                   aria-label={isPlaying ? "Jeda" : "Putar"}
                 >
@@ -151,6 +179,7 @@ export function VideoPlayerDemo({
                 <button
                   type="button"
                   onClick={() => {
+                    hasStartedRef.current = true;
                     setProgress(0);
                     setIsPlaying(true);
                   }}

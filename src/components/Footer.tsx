@@ -1,42 +1,62 @@
 import Link from "next/link";
-import { Film } from "lucide-react";
+import { BrandLogo } from "@/components/BrandLogo";
+import { ALL_GENRES } from "@/data/titles";
+
+const EXPLORE_LINKS = [
+  { href: "/catalog", label: "Semua Katalog" },
+  { href: "/catalog?type=movie", label: "Film" },
+  { href: "/catalog?type=series", label: "Series" },
+  { href: "/favorites", label: "Daftar Saya" },
+];
 
 export function Footer() {
   return (
-    <footer className="mt-auto border-t border-slate-800/80 bg-[#080a0f]">
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-        <div className="flex flex-col gap-8 md:flex-row md:items-center md:justify-between">
-          <div className="space-y-2">
-            <Link href="/" className="inline-flex items-center gap-2 text-white">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-rose-500 text-white">
-                <Film className="h-4 w-4" />
-              </span>
-              <span className="text-lg font-bold tracking-tight">
-                Movi<span className="text-rose-500">esta</span>
-              </span>
-            </Link>
-            <p className="max-w-md text-sm text-slate-400">
-              Prototipe platform streaming modern untuk portofolio. Dibangun dengan Next.js
-              App Router, TypeScript, Tailwind CSS, dan penyimpanan lokal browser.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap gap-x-8 gap-y-3 text-sm text-slate-300">
-            <Link href="/" className="hover:text-rose-400 transition">
-              Beranda
-            </Link>
-            <Link href="/catalog" className="hover:text-rose-400 transition">
-              Katalog
-            </Link>
-            <Link href="/favorites" className="hover:text-rose-400 transition">
-              Favorit
-            </Link>
-          </div>
+    <footer className="mt-auto border-t border-white/20">
+      <div className="public-container flex flex-col gap-10 py-10 lg:flex-row lg:justify-between lg:py-16">
+        <div className="space-y-4">
+          <BrandLogo size="lg" />
+          <p className="max-w-xs text-sm leading-relaxed text-white/70">
+            Prototipe portofolio. Tidak ada streaming video sungguhan, dan data tersimpan di
+            browser Anda.
+          </p>
         </div>
 
-        <div className="mt-8 border-t border-slate-800/70 pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-slate-500">
-          <p>Moviesta Demo Prototype &bull; Tidak ada streaming video sungguhan.</p>
-          <p>Data katalog &amp; favorit tersimpan di localStorage browser Anda.</p>
+        <div className="flex flex-col gap-10 sm:flex-row sm:gap-20 lg:gap-28">
+          <nav aria-labelledby="footer-genre">
+            <h2 id="footer-genre" className="font-bold">
+              Genre
+            </h2>
+            <ul className="mt-4 grid grid-flow-col grid-cols-3 grid-rows-4 gap-x-8 gap-y-3">
+              {ALL_GENRES.map((genre) => (
+                <li key={genre}>
+                  <Link
+                    href={`/catalog?genre=${encodeURIComponent(genre)}`}
+                    className="text-sm text-white/70 transition hover:text-white"
+                  >
+                    {genre}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          <nav aria-labelledby="footer-explore">
+            <h2 id="footer-explore" className="font-bold">
+              Jelajahi
+            </h2>
+            <ul className="mt-4 space-y-3">
+              {EXPLORE_LINKS.map((link) => (
+                <li key={link.href}>
+                  <Link
+                    href={link.href}
+                    className="text-sm text-white/70 transition hover:text-white"
+                  >
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </div>
       </div>
     </footer>

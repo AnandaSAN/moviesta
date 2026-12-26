@@ -16,6 +16,12 @@
   --color-foreground: var(--foreground);
   --color-surface: var(--surface);
   --color-accent: var(--accent);
+  /* Public site theme */
+  --color-canvas: #181a1c;
+  --color-panel: #2f3334;
+  --color-primary: #0f1e93;
+  --color-primary-hover: #192db7;
+  --color-badge: #b71f1d;
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -40,8 +46,31 @@ body {
   scrollbar-width: none;
 }
 
+/* Horizontal space shared by the public header, home rows and footer */
+.public-container {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 90rem;
+  padding-inline: clamp(1.25rem, 5.5vw, 5rem);
+}
+
+.poster-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 45%), 1fr));
+  gap: 1rem;
+}
+@media (min-width: 64rem) {
+  .poster-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+}
+
 /* Accessible keyboard focus ring */
 :focus-visible {
   outline: 2px solid #f43f5e;
   outline-offset: 2px;
+}
+.public-theme :focus-visible {
+  outline-color: #ffffff;
 }

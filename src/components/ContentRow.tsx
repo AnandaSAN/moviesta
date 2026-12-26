@@ -1,144 +1,129 @@
 "use client";
 
-import Link from "next/link";
-import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
-import { MouseEvent, useRef, useState } from "react";
-import { MovieCard } from "@/components/MovieCard";
-import { Title } from "@/types/moviesta";
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import { MouseEvent, ReactNode, useEffect, useRef, useState } from "react";
 
 interface ContentRowProps {
   title: string;
-  subtitle?: string;
-  items: Title[];
-  seeAllHref?: string;
+  children: ReactNode;
+  /** Rendered above the scroller, positioned against the row, so it is never clipped. */
+  overlay?: ReactNode;
+  onScroll?: () => void;
 }
 
-export function ContentRow({ title, subtitle, items, seeAllHref }: ContentRowProps) {
+const ARROW_CLASS =
+  "absolute top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-panel transition hover:bg-[#40464a] sm:flex";
+
+export function ContentRow({ title, children, overlay, onScroll }: ContentRowProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const isDownRef = useRef(false);
   const startXRef = useRef(0);
   const scrollLeftRef = useRef(0);
   const didDragRef = useRef(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [canScroll, setCanScroll] = useState({ left: false, right: false });
 
-  const scrollByAmount = (direction: "left" | "right") => {
-    if (!scrollRef.current) return;
-    const offset = scrollRef.current.clientWidth * 0.75;
-    scrollRef.current.scrollBy({
-      left: direction === "left" ? -offset : offset,
-      behavior: "smooth",
-    });
+  const updateArrows = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const left = el.scrollLeft > 4;
+    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
+    setCanScroll((prev) =>
+      prev.left === left && prev.right === right ? prev : { left, right }
+    );
+  };
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver(updateArrows);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const scrollByPage = (direction: 1 | -1) => {
+    const el = scrollRef.current;
+    el?.scrollBy({ left: direction * el.clientWidth * 0.8, behavior: "smooth" });
   };
 
   const handleMouseDown = (e: MouseEvent<HTMLDivElement>) => {
     if (!scrollRef.current || e.button !== 0) return;
     isDownRef.current = true;
     didDragRef.current = false;
-    startXRef.current = e.pageX - scrollRef.current.offsetLeft;
+    startXRef.current = e.pageX;
     scrollLeftRef.current = scrollRef.current.scrollLeft;
   };
 
   const handleMouseMove = (e: MouseEvent<HTMLDivElement>) => {
     if (!isDownRef.current || !scrollRef.current) return;
-    const x = e.pageX - scrollRef.current.offsetLeft;
-    const walk = x - startXRef.current;
-    if (Math.abs(walk) > 6) {
-      if (!didDragRef.current) {
-        didDragRef.current = true;
-        setIsDragging(true);
-      }
-      e.preventDefault();
-      scrollRef.current.scrollLeft = scrollLeftRef.current - walk;
-    }
+    const walk = e.pageX - startXRef.current;
+    if (!didDragRef.current && Math.abs(walk) <= 6) return;
+    didDragRef.current = true;
+    setIsDragging(true);
+    e.preventDefault();
+    scrollRef.current.scrollLeft = scrollLeftRef.current - walk;
   };
 
   const stopDragging = () => {
     isDownRef.current = false;
-    if (isDragging) {
-      setIsDragging(false);
-    }
+    setIsDragging(false);
   };
 
+  // A drag that ends on a card must not open it
   const handleClickCapture = (e: MouseEvent<HTMLDivElement>) => {
-    if (didDragRef.current) {
-      e.preventDefault();
-      e.stopPropagation();
-      didDragRef.current = false;
-    }
+    if (!didDragRef.current) return;
+    e.preventDefault();
+    e.stopPropagation();
+    didDragRef.current = false;
   };
 
   return (
-    <section className="space-y-4">
-      <div className="flex items-end justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold tracking-tight text-white sm:text-2xl">
-            {title}
-          </h2>
-          {subtitle && <p className="mt-1 text-sm text-slate-400">{subtitle}</p>}
-        </div>
+    <section className="public-container">
+      <h2 className="text-xl font-bold sm:text-2xl lg:text-[2rem]">{title}</h2>
 
-        <div className="flex items-center gap-2">
-          {items.length > 0 && (
-            <div className="hidden sm:flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => scrollByAmount("left")}
-                aria-label={`Geser ${title} ke kiri`}
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-800 bg-[#121722] text-slate-300 transition hover:border-rose-500/60 hover:text-white"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollByAmount("right")}
-                aria-label={`Geser ${title} ke kanan`}
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-800 bg-[#121722] text-slate-300 transition hover:border-rose-500/60 hover:text-white"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
-          )}
-          {seeAllHref && (
-            <Link
-              href={seeAllHref}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-rose-400 transition hover:text-rose-300 sm:text-sm"
-            >
-              <span>Lihat Semua</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          )}
-        </div>
-      </div>
-
-      {items.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-800 bg-[#121722]/60 p-8 text-center text-sm text-slate-400">
-          Belum ada judul pada kategori ini.
-        </div>
-      ) : (
+      <div data-row className="relative mt-5 lg:mt-8">
         <div
           ref={scrollRef}
+          onScroll={() => {
+            updateArrows();
+            onScroll?.();
+          }}
           onMouseDown={handleMouseDown}
           onMouseMove={handleMouseMove}
           onMouseUp={stopDragging}
           onMouseLeave={stopDragging}
           onClickCapture={handleClickCapture}
           onDragStart={(e) => e.preventDefault()}
-          className={`no-scrollbar -mx-4 flex gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0 select-none ${
-            isDragging
-              ? "cursor-grabbing snap-none"
-              : "cursor-grab snap-x snap-mandatory"
+          className={`no-scrollbar flex select-none gap-4 overflow-x-auto lg:gap-6 ${
+            isDragging ? "cursor-grabbing" : "snap-x snap-mandatory"
           }`}
         >
-          {items.map((item) => (
-            <div
-              key={item.id}
-              className="w-[165px] shrink-0 snap-start sm:w-[195px] lg:w-[210px]"
-            >
-              <MovieCard item={item} />
-            </div>
-          ))}
+          {children}
         </div>
-      )}
+
+        {canScroll.left && (
+          <button
+            type="button"
+            onClick={() => scrollByPage(-1)}
+            aria-label={`Geser ${title} ke kiri`}
+            className={`${ARROW_CLASS} -left-5`}
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </button>
+        )}
+        {canScroll.right && (
+          <button
+            type="button"
+            onClick={() => scrollByPage(1)}
+            aria-label={`Geser ${title} ke kanan`}
+            className={`${ARROW_CLASS} -right-5`}
+          >
+            <ArrowRight className="h-5 w-5" />
+          </button>
+        )}
+
+        {overlay}
+      </div>
     </section>
   );
 }

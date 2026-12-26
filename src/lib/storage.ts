@@ -1,8 +1,9 @@
 import { INITIAL_TITLES } from "@/data/titles";
-import { Title } from "@/types/moviesta";
+import { Title, WatchEntry } from "@/types/moviesta";
 
 const TITLES_KEY = "moviesta_titles_v1";
 const FAVORITES_KEY = "moviesta_favorites_v1";
+const WATCH_HISTORY_KEY = "moviesta_watch_history_v1";
 const ADMIN_AUTH_KEY = "moviesta_admin_demo_auth_v1";
 
 function isBrowser(): boolean {
@@ -66,6 +67,31 @@ export function saveFavorites(ids: string[]): void {
   if (!isBrowser()) return;
   try {
     window.localStorage.setItem(FAVORITES_KEY, JSON.stringify(ids));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function isWatchEntry(value: unknown): value is WatchEntry {
+  if (typeof value !== "object" || value === null) return false;
+  const entry = value as Partial<WatchEntry>;
+  return typeof entry.id === "string" && typeof entry.progress === "number";
+}
+
+export function loadWatchHistory(): WatchEntry[] {
+  if (!isBrowser()) return [];
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(WATCH_HISTORY_KEY) ?? "[]");
+    return Array.isArray(parsed) ? parsed.filter(isWatchEntry) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveWatchHistory(entries: WatchEntry[]): void {
+  if (!isBrowser()) return;
+  try {
+    window.localStorage.setItem(WATCH_HISTORY_KEY, JSON.stringify(entries));
   } catch {
     // Ignore storage errors
   }

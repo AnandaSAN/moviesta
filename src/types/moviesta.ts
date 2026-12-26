@@ -32,6 +32,13 @@ export interface Title {
   createdAt?: string;
 }
 
+export interface WatchEntry {
+  id: string;
+  progress: number; // 1 - 99 (percent)
+  season?: number;
+  episode?: number;
+}
+
 export type SortOption = "popular" | "newest" | "rating" | "title";
 
 export interface TitleFormValues {
