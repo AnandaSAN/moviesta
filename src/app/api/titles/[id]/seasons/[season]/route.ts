@@ -1,9 +1,13 @@
+import { rateLimit } from "@/lib/rateLimit";
 import { getSeasonEpisodes } from "@/lib/tmdb";
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string; season: string }> }
 ) {
+  const limited = rateLimit(request, "seasons");
+  if (limited) return limited;
+
   const { id, season } = await params;
   try {
     const episodes = await getSeasonEpisodes(id, Number(season));
