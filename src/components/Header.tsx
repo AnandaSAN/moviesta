@@ -27,7 +27,10 @@ export function Header() {
 
   useDismiss(menuOpen, setMenuOpen, menuRef, menuButtonRef);
 
-  // "/" or Ctrl+K opens the search from any page
+  // The catalog has its own search field, so the header leaves its search out there
+  const isCatalog = pathname === "/catalog";
+
+  // "/" or Ctrl+K opens the search, or jumps to the catalog's own field
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const isTyping =
@@ -37,19 +40,17 @@ export function Header() {
         (e.key === "/" && !isTyping) || (e.key.toLowerCase() === "k" && (e.ctrlKey || e.metaKey));
       if (!isShortcut || document.querySelector("dialog[open]")) return;
       e.preventDefault();
-      setSearchOpen(true);
+      if (isCatalog) document.getElementById("catalog-search")?.focus();
+      else setSearchOpen(true);
     };
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  }, [isCatalog]);
 
   // The filtered catalog still belongs to the Film or Series section
   const isActive = (item: { href: string; type?: string }) =>
     pathname === item.href ||
     (pathname === "/catalog" && !!item.type && searchParams.get("type") === item.type);
-
-  // The catalog has its own search field, so the header only shows the icon there
-  const showSearchField = pathname !== "/catalog";
 
   const favoriteCount = isHydrated ? favorites.length : 0;
 
@@ -74,28 +75,22 @@ export function Header() {
         </nav>
 
         <div className="ml-auto flex items-center gap-3 sm:gap-5">
-          <button
-            type="button"
-            onClick={() => setSearchOpen(true)}
-            aria-label="Cari film atau series"
-            aria-haspopup="dialog"
-            aria-keyshortcuts="/ Control+K"
-            className={`flex h-10 w-10 items-center justify-center gap-3 rounded-full text-white/80 transition hover:bg-white/10 hover:text-white ${
-              showSearchField
-                ? "lg:w-56 lg:justify-start lg:border lg:border-white/20 lg:bg-panel lg:px-4 lg:hover:border-white/50 lg:hover:bg-panel xl:w-72"
-                : ""
-            }`}
-          >
-            <Search className="h-5 w-5 shrink-0" />
-            {showSearchField && (
-              <>
-                <span className="hidden text-sm lg:inline">Cari film atau series</span>
-                <kbd className="ml-auto hidden rounded border border-white/30 px-1.5 font-sans text-xs leading-5 text-white/70 lg:inline">
-                  /
-                </kbd>
-              </>
-            )}
-          </button>
+          {!isCatalog && (
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              aria-label="Cari film atau series"
+              aria-haspopup="dialog"
+              aria-keyshortcuts="/ Control+K"
+              className="flex h-10 w-10 items-center justify-center gap-3 rounded-full text-white/80 transition hover:bg-white/10 hover:text-white lg:w-56 lg:justify-start lg:border lg:border-white/20 lg:bg-panel lg:px-4 lg:hover:border-white/50 lg:hover:bg-panel xl:w-72"
+            >
+              <Search className="h-5 w-5 shrink-0" />
+              <span className="hidden text-sm lg:inline">Cari film atau series</span>
+              <kbd className="ml-auto hidden rounded border border-white/30 px-1.5 font-sans text-xs leading-5 text-white/70 lg:inline">
+                /
+              </kbd>
+            </button>
+          )}
 
           <div ref={menuRef} className="relative">
             <button
