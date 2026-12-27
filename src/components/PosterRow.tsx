@@ -15,7 +15,6 @@ const CLOSE_DELAY_MS = 150;
 interface PosterRowProps {
   title: string;
   items: Title[];
-  topTenIds: Set<string>;
 }
 
 interface PreviewState {
@@ -24,7 +23,7 @@ interface PreviewState {
   width: number;
 }
 
-export function PosterRow({ title, items, topTenIds }: PosterRowProps) {
+export function PosterRow({ title, items }: PosterRowProps) {
   const { isFavorite, toggleFavorite } = useMoviesta();
   const [preview, setPreview] = useState<PreviewState | null>(null);
   const timerRef = useRef<number | undefined>(undefined);
@@ -153,13 +152,6 @@ export function PosterRow({ title, items, topTenIds }: PosterRowProps) {
           {item.hasNewEpisode && (
             <span className="absolute left-2.5 top-2.5 rounded-full bg-primary px-3 py-1 text-xs font-bold">
               Episode Baru
-            </span>
-          )}
-          {topTenIds.has(item.id) && (
-            <span className="absolute right-2.5 top-0 w-9 rounded-b bg-badge py-1.5 text-center text-xs leading-tight">
-              Top
-              <br />
-              10
             </span>
           )}
         </Link>

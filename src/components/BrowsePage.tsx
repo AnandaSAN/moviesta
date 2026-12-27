@@ -21,25 +21,24 @@ import {
 } from "@/lib/catalogFilters";
 import { changeFilters, clearFilters, replaceParams, toggleGenre } from "@/lib/filterUrl";
 import { typeLabel } from "@/lib/format";
-import { buildRows, topTenIds } from "@/lib/rows";
+import { buildBrowseRows, heroTitles } from "@/lib/rows";
 import { CatalogTitle, ContentType } from "@/types/moviesta";
 
 interface BrowseRowsProps {
   type: ContentType;
-  rows: ReturnType<typeof buildRows>;
-  topTen: Set<string>;
+  rows: ReturnType<typeof buildBrowseRows>;
 }
 
-function BrowseRows({ type, rows, topTen }: BrowseRowsProps) {
+function BrowseRows({ type, rows }: BrowseRowsProps) {
   const label = typeLabel(type);
   return (
     // The first heading leaves room for the filter button beside it
     <div className="space-y-12 lg:space-y-20 [&>section:first-child_h2]:pr-14 md:[&>section:first-child_h2]:pr-28">
       <ContinueWatchingRow type={type} />
-      <PosterRow title={`${label} Pilihan Moviesta`} items={rows.curated} topTenIds={topTen} />
-      <PosterRow title={`Top Rating ${label} Hari Ini`} items={rows.topRated} topTenIds={topTen} />
-      <PosterRow title={`${label} Trending`} items={rows.trending} topTenIds={topTen} />
-      <PosterRow title="Rilis Baru" items={rows.newest} topTenIds={topTen} />
+      <PosterRow title={`${label} Pilihan Moviesta`} items={rows.curated} />
+      <PosterRow title={`${label} Rating Tinggi`} items={rows.topRated} />
+      <PosterRow title={`${label} Populer`} items={rows.popular} />
+      <PosterRow title="Rilis Terbaru" items={rows.newest} />
     </div>
   );
 }
@@ -150,16 +149,16 @@ export function BrowsePage({ type }: { type: ContentType }) {
   const { titles, isLoadingTitles } = useMoviesta();
   const label = typeLabel(type);
 
-  const { ofType, rows, topTen } = useMemo(() => {
+  const { ofType, hero, rows } = useMemo(() => {
     const ofType = titles.filter((item) => item.type === type);
     return {
       ofType,
-      rows: buildRows(ofType),
-      topTen: topTenIds(titles),
+      hero: heroTitles(ofType),
+      rows: buildBrowseRows(ofType),
     };
   }, [titles, type]);
 
-  if (rows.featured.length === 0) {
+  if (hero.length === 0) {
     return (
       <EmptyState
         icon={Film}
@@ -177,17 +176,17 @@ export function BrowsePage({ type }: { type: ContentType }) {
   return (
     <div className="pb-20">
       <HeroBanner
-        featuredTitles={rows.featured}
+        featuredTitles={hero}
         toolbar={<h1 className="text-2xl font-bold lg:text-3xl">{label}</h1>}
       />
       {/* The rows are the fallback, so they are in the HTML before the URL filters are known */}
       <div className="mt-2 lg:mt-4">
         <Suspense
           fallback={
-            <BrowseRows type={type} rows={rows} topTen={topTen} />
+            <BrowseRows type={type} rows={rows} />
           }
         >
-          <BrowseContent type={type} titles={ofType} rows={rows} topTen={topTen} />
+          <BrowseContent type={type} titles={ofType} rows={rows} />
         </Suspense>
       </div>
     </div>
