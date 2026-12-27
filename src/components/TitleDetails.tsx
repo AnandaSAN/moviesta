@@ -18,7 +18,7 @@ interface TitleDetailsProps {
 }
 
 export function TitleDetails({ detail, firstEpisodes }: TitleDetailsProps) {
-  const { title: item, cast, seasons } = detail;
+  const { title: item, seasons } = detail;
   const { titles, isFavorite, toggleFavorite, isHydrated } = useMoviesta();
   const favorited = isHydrated && isFavorite(item.id);
 
@@ -107,10 +107,10 @@ export function TitleDetails({ detail, firstEpisodes }: TitleDetailsProps) {
             <p className="mt-6 leading-relaxed lg:text-lg">{item.synopsis}</p>
 
             <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm sm:text-base">
-              {cast.length > 0 && (
+              {item.cast.length > 0 && (
                 <>
                   <dt className="text-white/60">Pemeran</dt>
-                  <dd>{cast.join(", ")}</dd>
+                  <dd>{item.cast.join(", ")}</dd>
                 </>
               )}
               {item.genres.length > 0 && (

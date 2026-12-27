@@ -165,6 +165,7 @@ export async function getTitleDetail(id: string): Promise<TitleDetail | null> {
     posterPath: detail.poster_path,
     backdropPath: detail.backdrop_path,
     genres: [...new Set(detail.genres.flatMap((genre) => GENRE_LABELS[genre.id] ?? []))],
+    cast: cast.slice(0, 6).map((person) => person.name),
     releaseDate: detail.release_date ?? detail.first_air_date ?? "",
     rating: detail.vote_average,
     popularity: detail.popularity,
@@ -181,7 +182,6 @@ export async function getTitleDetail(id: string): Promise<TitleDetail | null> {
 
   return {
     title,
-    cast: cast.slice(0, 6).map((person) => person.name),
     seasons: seasons.map((season) => ({
       seasonNumber: season.season_number,
       name: season.name,

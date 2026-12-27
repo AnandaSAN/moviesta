@@ -9,16 +9,29 @@ import { MovieCard } from "@/components/MovieCard";
 import { PosterGridSkeleton } from "@/components/PosterGridSkeleton";
 import { SearchBar } from "@/components/SearchBar";
 import { useMoviesta } from "@/context/MoviestaContext";
-import { ContentType, SortOption } from "@/types/moviesta";
+import {
+  CatalogFilterState,
+  countActiveFilters,
+  defaultSort,
+  matchesFilters,
+  parseFilters,
+  parseSort,
+  sortTitles,
+} from "@/lib/catalogFilters";
+import { searchCatalog } from "@/lib/search";
 
 const QUERY_DEBOUNCE_MS = 300;
 
+const HEADINGS = { all: "Film & Series", movie: "Film", series: "Series" };
+
 /** Updates filters in the URL without a navigation; useSearchParams picks up the change. */
-function replaceParams(changes: Record<string, string | null>) {
+function replaceParams(changes: Record<string, string | string[] | null>) {
   const params = new URLSearchParams(window.location.search);
   for (const [key, value] of Object.entries(changes)) {
-    if (value) params.set(key, value);
-    else params.delete(key);
+    params.delete(key);
+    for (const entry of [value ?? []].flat()) {
+      if (entry) params.append(key, entry);
+    }
   }
   const search = params.toString();
   window.history.replaceState(
@@ -28,20 +41,28 @@ function replaceParams(changes: Record<string, string | null>) {
   );
 }
 
+function changeFilters({ type, genres, decade, minRating }: Partial<CatalogFilterState>) {
+  replaceParams({
+    ...(type !== undefined && { type: type === "all" ? null : type }),
+    ...(genres !== undefined && { genre: genres }),
+    ...(decade !== undefined && { decade: decade === null ? null : String(decade) }),
+    ...(minRating !== undefined && { rating: minRating === null ? null : String(minRating) }),
+  });
+}
+
+function toggleGenre(genre: string) {
+  // Read the URL rather than the last render, so quick taps do not undo each other
+  const { genres } = parseFilters(new URLSearchParams(window.location.search));
+  changeFilters({
+    genres: genres.includes(genre) ? genres.filter((item) => item !== genre) : [...genres, genre],
+  });
+}
+
+const clearFilters = () => changeFilters({ genres: [], decade: null, minRating: null });
+
 function CatalogContent() {
   const searchParams = useSearchParams();
   const { titles, isHydrated, isLoadingTitles } = useMoviesta();
-
-  // The URL is the source of truth for filters, so they survive back and can be shared
-  const typeParam = searchParams.get("type");
-  const selectedType: "all" | ContentType =
-    typeParam === "movie" || typeParam === "series" ? typeParam : "all";
-  const genreParam = searchParams.get("genre");
-  const sortParam = searchParams.get("sort");
-  const sortBy: SortOption =
-    sortParam === "newest" || sortParam === "rating" || sortParam === "title"
-      ? sortParam
-      : "popular";
 
   // Typing stays local and reaches the URL after a short pause
   const urlQuery = searchParams.get("q") ?? "";
@@ -65,97 +86,100 @@ function CatalogContent() {
     );
   };
 
-  const availableGenres = useMemo(() => {
-    return [...new Set(titles.flatMap((t) => t.genres))].sort((a, b) => a.localeCompare(b));
-  }, [titles]);
+  // The URL is the source of truth for filters, so they survive back and can be shared
+  const filters = useMemo(() => parseFilters(searchParams), [searchParams]);
+  const sortBy = parseSort(searchParams, query);
+  const trimmedQuery = query.trim();
 
-  const selectedGenre =
-    availableGenres.find((g) => g.toLowerCase() === genreParam?.toLowerCase()) ?? "all";
+  const foundTitles = useMemo(
+    () => searchCatalog(titles, query).map((match) => match.item),
+    [titles, query]
+  );
+  const results = useMemo(
+    () =>
+      sortTitles(
+        foundTitles.filter((item) => matchesFilters(item, filters)),
+        sortBy
+      ),
+    [foundTitles, filters, sortBy]
+  );
 
-  const filteredTitles = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase();
-
-    return titles
-      .filter(
-        (item) =>
-          (!normalizedQuery || item.title.toLowerCase().includes(normalizedQuery)) &&
-          (selectedType === "all" || item.type === selectedType) &&
-          (selectedGenre === "all" || item.genres.includes(selectedGenre))
-      )
-      .sort((a, b) => {
-        if (sortBy === "newest") {
-          return b.releaseDate.localeCompare(a.releaseDate);
-        }
-        if (sortBy === "rating") return b.rating - a.rating;
-        if (sortBy === "title") return a.title.localeCompare(b.title);
-        return b.popularity - a.popularity;
-      });
-  }, [titles, query, selectedType, selectedGenre, sortBy]);
-
-  const hasActiveFilters =
-    query.trim() !== "" ||
-    selectedType !== "all" ||
-    selectedGenre !== "all" ||
-    sortBy !== "popular";
-
-  const handleReset = () => {
-    window.clearTimeout(debounceRef.current);
-    setQuery("");
-    replaceParams({ q: null, type: null, genre: null, sort: null });
-  };
-
-  const heading =
-    selectedType === "movie" ? "Film" : selectedType === "series" ? "Series" : "Film & Series";
+  const hasFilters = countActiveFilters(filters) > 0;
 
   return (
     <div className="public-container space-y-8 pb-20 pt-8 lg:pt-12">
       <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
-        <h1 className="text-3xl font-bold lg:text-4xl">{heading}</h1>
+        <h1 className="text-3xl font-bold lg:text-4xl">{HEADINGS[filters.type]}</h1>
         <div className="w-full md:w-96">
           <SearchBar
             value={query}
             onChange={handleQueryChange}
+            placeholder="Cari judul, pemeran, atau genre..."
           />
         </div>
       </div>
 
       <CatalogFilters
-        selectedType={selectedType}
-        onTypeChange={(type) => replaceParams({ type: type === "all" ? null : type })}
-        selectedGenre={selectedGenre}
-        onGenreChange={(genre) => replaceParams({ genre: genre === "all" ? null : genre })}
+        titles={foundTitles}
+        resultCount={results.length}
+        filters={filters}
+        onChange={changeFilters}
+        onToggleGenre={toggleGenre}
+        onClear={clearFilters}
         sortBy={sortBy}
-        onSortChange={(sort) => replaceParams({ sort: sort === "popular" ? null : sort })}
-        genres={availableGenres}
-        hasActiveFilters={hasActiveFilters}
-        onReset={handleReset}
+        onSortChange={(sort) => replaceParams({ sort: sort === defaultSort(query) ? null : sort })}
+        hasQuery={trimmedQuery !== ""}
       />
 
       {!isHydrated || (isLoadingTitles && titles.length === 0) ? (
         <PosterGridSkeleton count={10} />
-      ) : filteredTitles.length === 0 ? (
+      ) : results.length === 0 ? (
         <EmptyState
           icon={Film}
-          title="Tidak ada judul yang cocok"
-          description="Coba ubah kata kunci atau reset filter yang sedang aktif."
+          title={
+            trimmedQuery ? `Tidak ada hasil untuk "${trimmedQuery}"` : "Tidak ada judul yang cocok"
+          }
+          description={
+            hasFilters
+              ? "Coba kurangi filter yang sedang aktif."
+              : "Coba kata kunci lain, misalnya nama pemeran atau genre."
+          }
         >
-          {hasActiveFilters && (
+          {hasFilters && (
             <button
               type="button"
-              onClick={handleReset}
+              onClick={clearFilters}
               className="rounded-full bg-primary px-6 py-2.5 font-bold transition hover:bg-primary-hover"
             >
-              Reset Semua Filter
+              Hapus filter
+            </button>
+          )}
+          {filters.type !== "all" && (
+            <button
+              type="button"
+              onClick={() => changeFilters({ type: "all" })}
+              className="rounded-full bg-panel px-6 py-2.5 font-bold transition hover:bg-panel-hover"
+            >
+              Cari di film dan series
+            </button>
+          )}
+          {trimmedQuery && (
+            <button
+              type="button"
+              onClick={() => handleQueryChange("")}
+              className="rounded-full bg-panel px-6 py-2.5 font-bold transition hover:bg-panel-hover"
+            >
+              Hapus kata kunci
             </button>
           )}
         </EmptyState>
       ) : (
         <div>
           <p role="status" className="mb-4 text-sm text-white/70">
-            {filteredTitles.length} judul
+            {results.length} judul{trimmedQuery && ` untuk "${trimmedQuery}"`}
           </p>
           <div className="poster-grid">
-            {filteredTitles.map((item) => (
+            {results.map((item) => (
               <MovieCard key={item.id} item={item} />
             ))}
           </div>

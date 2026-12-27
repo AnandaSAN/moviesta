@@ -27,7 +27,8 @@ Ingin mencari judul di TMDB, menambahkannya ke katalog, mengeluarkannya, serta m
 ### Panel public
 
 - Beranda menampilkan navigasi, judul unggulan, baris katalog, “Lanjutkan Menonton”, dan footer berisi genre.
-- Katalog menampilkan grid judul dengan pencarian serta filter genre dan tipe konten.
+- Katalog menampilkan grid judul dengan pencarian serta filter tipe konten, genre (bisa lebih dari satu), tahun rilis, dan rating.
+- Panel pencarian cepat bisa dibuka dari semua halaman publik dan mencocokkan judul, pemeran, genre, dan tahun.
 - Halaman detail menampilkan poster atau backdrop, sinopsis, genre, tahun, rating, durasi, pemeran, serta season dan episode untuk series.
 - Pengunjung dapat menambah atau menghapus judul dari favorit.
 - Halaman favorit menampilkan judul yang tersimpan.
@@ -80,7 +81,7 @@ Ingin mencari judul di TMDB, menambahkannya ke katalog, mengeluarkannya, serta m
 
 ## 8. Komponen yang disarankan
 
-**Public:** `Header`, `HeroBanner`, `ContentRow`, `PosterRow`, `ContinueWatchingRow`, `MovieCard`, `SearchBar`, `CatalogFilters`, `TitleDetails`, `EpisodeList`, `TrailerPlayer`, `Footer`.
+**Public:** `Header`, `HeroBanner`, `ContentRow`, `PosterRow`, `ContinueWatchingRow`, `MovieCard`, `SearchBar`, `SearchDialog`, `CatalogFilters`, `FilterMenu`, `TitleDetails`, `EpisodeList`, `TrailerPlayer`, `Footer`.
 
 **Admin:** `AdminSidebar`, `AdminHeader`, `StatCard`, `TitleTable`, `ConfirmDialog`.
 

@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { ChevronDown, Clapperboard, Heart, Search, Tv, UserRound } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { ChevronDown, Clapperboard, Heart, LayoutGrid, Search, Tv, UserRound } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { BrandLogo } from "@/components/BrandLogo";
+import { SearchDialog } from "@/components/SearchDialog";
 import { useMoviesta } from "@/context/MoviestaContext";
+import { useDismiss } from "@/lib/useDismiss";
 
 const NAV_ITEMS = [
   { href: "/catalog?type=series", label: "Series", icon: Tv },
@@ -18,32 +20,37 @@ export function Header() {
   const searchParams = useSearchParams();
   const { favorites, isHydrated } = useMoviesta();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const closeSearch = useCallback(() => setSearchOpen(false), []);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
 
+  useDismiss(menuOpen, setMenuOpen, menuRef, menuButtonRef);
+
+  // "/" or Ctrl+K opens the search from any page
   useEffect(() => {
-    if (!menuOpen) return;
-    const handlePointerDown = (e: PointerEvent) => {
-      if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
-    };
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setMenuOpen(false);
-      menuButtonRef.current?.focus();
+      const isTyping =
+        e.target instanceof HTMLElement &&
+        (e.target.isContentEditable || e.target.matches("input, textarea, select"));
+      const isShortcut =
+        (e.key === "/" && !isTyping) || (e.key.toLowerCase() === "k" && (e.ctrlKey || e.metaKey));
+      if (!isShortcut || document.querySelector("dialog[open]")) return;
+      e.preventDefault();
+      setSearchOpen(true);
     };
-    document.addEventListener("pointerdown", handlePointerDown);
     document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [menuOpen]);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, []);
 
   const isActive = (href: string) => {
     const [path, query] = href.split("?");
     if (pathname !== path) return false;
     return !query || searchParams.get("type") === new URLSearchParams(query).get("type");
   };
+
+  // The catalog has its own search field, so the header only shows the icon there
+  const showSearchField = pathname !== "/catalog";
 
   const favoriteCount = isHydrated ? favorites.length : 0;
 
@@ -68,13 +75,28 @@ export function Header() {
         </nav>
 
         <div className="ml-auto flex items-center gap-3 sm:gap-5">
-          <Link
-            href="/catalog"
+          <button
+            type="button"
+            onClick={() => setSearchOpen(true)}
             aria-label="Cari film atau series"
-            className="flex h-10 w-10 items-center justify-center rounded-full text-white/80 transition hover:bg-white/10 hover:text-white"
+            aria-haspopup="dialog"
+            aria-keyshortcuts="/ Control+K"
+            className={`flex h-10 w-10 items-center justify-center gap-3 rounded-full text-white/80 transition hover:bg-white/10 hover:text-white ${
+              showSearchField
+                ? "lg:w-56 lg:justify-start lg:border lg:border-white/20 lg:bg-panel lg:px-4 lg:hover:border-white/50 lg:hover:bg-panel xl:w-72"
+                : ""
+            }`}
           >
-            <Search className="h-5 w-5" />
-          </Link>
+            <Search className="h-5 w-5 shrink-0" />
+            {showSearchField && (
+              <>
+                <span className="hidden text-sm lg:inline">Cari film atau series</span>
+                <kbd className="ml-auto hidden rounded border border-white/30 px-1.5 font-sans text-xs leading-5 text-white/70 lg:inline">
+                  /
+                </kbd>
+              </>
+            )}
+          </button>
 
           <div ref={menuRef} className="relative">
             <button
@@ -127,7 +149,7 @@ export function Header() {
                   onClick={() => setMenuOpen(false)}
                   className="flex items-center gap-3 px-4 py-2.5 text-sm transition hover:bg-white/10"
                 >
-                  <Search className="h-4 w-4" />
+                  <LayoutGrid className="h-4 w-4" />
                   <span>Semua Katalog</span>
                 </Link>
               </nav>
@@ -135,6 +157,8 @@ export function Header() {
           </div>
         </div>
       </div>
+
+      {searchOpen && <SearchDialog onClose={closeSearch} />}
     </header>
   );
 }

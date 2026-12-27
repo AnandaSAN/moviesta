@@ -14,21 +14,25 @@ import {
   loadAdminAuth,
   loadCuration,
   loadFavorites,
+  loadRecentSearches,
   loadWatchHistory,
   saveAdminAuth,
   saveCuration,
   saveFavorites,
+  saveRecentSearches,
   saveWatchHistory,
 } from "@/lib/storage";
 import { CatalogTitle, CurationItem, Title, WatchEntry } from "@/types/moviesta";
 
 const MAX_WATCH_HISTORY = 12;
+const MAX_RECENT_SEARCHES = 5;
 const FETCH_BATCH_SIZE = 50;
 
 interface PersistedState {
   curation: CurationItem[];
   favorites: string[];
   watchHistory: WatchEntry[];
+  recentSearches: string[];
   isAdminLoggedIn: boolean;
 }
 
@@ -43,6 +47,7 @@ const SERVER_SNAPSHOT: StoreSnapshot = {
   curation: DEFAULT_CURATION,
   favorites: [],
   watchHistory: [],
+  recentSearches: [],
   isAdminLoggedIn: false,
   fetchedTitles: {},
   fetchFailed: false,
@@ -57,6 +62,7 @@ function loadPersisted(): PersistedState {
     curation: loadCuration(),
     favorites: loadFavorites(),
     watchHistory: loadWatchHistory(),
+    recentSearches: loadRecentSearches(),
     isAdminLoggedIn: loadAdminAuth(),
   };
 }
@@ -107,6 +113,18 @@ const actions = {
   removeFromWatchHistory(id: string) {
     const next = getClientSnapshot().watchHistory.filter((item) => item.id !== id);
     setSnapshot({ watchHistory: next, saveFailed: !saveWatchHistory(next) });
+  },
+  addRecentSearch(query: string) {
+    const value = query.trim();
+    if (!value) return;
+    const others = getClientSnapshot().recentSearches.filter(
+      (item) => item.toLowerCase() !== value.toLowerCase()
+    );
+    const next = [value, ...others].slice(0, MAX_RECENT_SEARCHES);
+    setSnapshot({ recentSearches: next, saveFailed: !saveRecentSearches(next) });
+  },
+  clearRecentSearches() {
+    setSnapshot({ recentSearches: [], saveFailed: !saveRecentSearches([]) });
   },
   addToCatalog(id: string) {
     const { curation } = getClientSnapshot();

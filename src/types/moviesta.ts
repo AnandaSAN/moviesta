@@ -9,6 +9,7 @@ export interface Title {
   posterPath: string | null;
   backdropPath: string | null;
   genres: string[];
+  cast: string[]; // main actors only
   releaseDate: string; // YYYY-MM-DD, empty when unknown
   rating: number; // 0.0 - 10.0, 0 when not rated yet
   popularity: number;
@@ -37,7 +38,6 @@ export interface Episode {
 
 export interface TitleDetail {
   title: Title;
-  cast: string[];
   seasons: SeasonSummary[];
 }
 
@@ -61,4 +61,4 @@ export interface WatchEntry {
   progress: number; // 1 - 99 (percent)
 }
 
-export type SortOption = "popular" | "newest" | "rating" | "title";
+export type SortOption = "relevance" | "popular" | "newest" | "rating" | "title";

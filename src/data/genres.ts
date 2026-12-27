@@ -31,7 +31,32 @@ export const GENRE_LABELS: Record<number, string[]> = {
   10768: ["Perang"],
 };
 
-/** Genres linked from the footer. */
+export const ALL_GENRES = [...new Set(Object.values(GENRE_LABELS).flat())].sort((a, b) =>
+  a.localeCompare(b)
+);
+
+/** English words visitors also type for a genre. */
+export const GENRE_ALIASES: Record<string, string> = {
+  Aksi: "action",
+  Petualangan: "adventure",
+  Animasi: "animation anime kartun",
+  Komedi: "comedy",
+  Kriminal: "crime",
+  Dokumenter: "documentary",
+  Keluarga: "family",
+  Fantasi: "fantasy",
+  Sejarah: "history",
+  Horor: "horror",
+  Musik: "music",
+  Misteri: "mystery",
+  Romantis: "romance",
+  "Fiksi Ilmiah": "sci-fi scifi science fiction",
+  Perang: "war",
+  "Anak-anak": "kids",
+  Berita: "news",
+};
+
+/** Genres linked from the footer and the search panel. */
 export const MAIN_GENRES = [
   "Aksi",
   "Petualangan",

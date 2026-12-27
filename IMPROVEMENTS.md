@@ -56,7 +56,7 @@ Path file pada item lama merujuk ke kode sebelum migrasi. Item yang belum dicent
 - [x] 7. Filter katalog tidak masuk ke URL: hilang saat kembali dari detail, tidak bisa dibagikan, dan pencarian ulang kata yang sama dari header bisa tidak berefek — `src/app/(public)/catalog/page.tsx`
 - [x] 8. Arti "terbaru" tidak konsisten: beranda memakai `createdAt`, katalog memakai `releaseYear`
 - [x] 9. Rekomendasi hanya 5 judul pertama dengan genre sama; urutkan menurut jumlah genre yang cocok, lalu popularitas — `src/app/(public)/title/[id]/page.tsx`
-- [ ] 10. Pencarian katalog hanya mencocokkan judul; tambahkan pemeran dan genre
+- [x] 10. Pencarian katalog hanya mencocokkan judul; tambahkan pemeran dan genre — `src/lib/search.ts`
 - [x] 11. Pemutar demo berjalan sekitar 4x waktu nyata, diganti pemutar trailer YouTube — `src/components/VideoPlayerDemo.tsx`
 
 ## Prioritas 3: Performa dan SEO

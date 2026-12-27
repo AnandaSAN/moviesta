@@ -4,6 +4,7 @@ import { CurationItem, WatchEntry } from "@/types/moviesta";
 const CURATION_KEY = "moviesta_curation_v1";
 const FAVORITES_KEY = "moviesta_favorites_v2";
 const WATCH_HISTORY_KEY = "moviesta_watch_history_v2";
+const RECENT_SEARCHES_KEY = "moviesta_recent_searches_v1";
 const ADMIN_AUTH_KEY = "moviesta_admin_demo_auth_v1";
 
 function readList<T>(key: string, isValid: (value: unknown) => value is T): T[] | null {
@@ -58,6 +59,9 @@ export const saveFavorites = (ids: string[]) => write(FAVORITES_KEY, ids);
 
 export const loadWatchHistory = () => readList(WATCH_HISTORY_KEY, isWatchEntry) ?? [];
 export const saveWatchHistory = (entries: WatchEntry[]) => write(WATCH_HISTORY_KEY, entries);
+
+export const loadRecentSearches = () => readList(RECENT_SEARCHES_KEY, isString) ?? [];
+export const saveRecentSearches = (queries: string[]) => write(RECENT_SEARCHES_KEY, queries);
 
 export function loadAdminAuth(): boolean {
   try {
