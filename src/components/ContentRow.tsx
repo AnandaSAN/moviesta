@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import { MouseEvent, ReactNode, useEffect, useRef, useState } from "react";
+import { Children, MouseEvent, ReactNode, useEffect, useRef, useState } from "react";
 
 interface ContentRowProps {
   title: string;
@@ -12,7 +12,7 @@ interface ContentRowProps {
 }
 
 const ARROW_CLASS =
-  "absolute top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-panel transition hover:bg-[#40464a] sm:flex";
+  "absolute top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-panel transition hover:bg-panel-hover sm:flex";
 
 export function ContentRow({ title, children, overlay, onScroll }: ContentRowProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -33,13 +33,15 @@ export function ContentRow({ title, children, overlay, onScroll }: ContentRowPro
     );
   };
 
+  // Observing again reports the size at once, so the arrows also follow added or removed items
+  const itemCount = Children.count(children);
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
     const observer = new ResizeObserver(updateArrows);
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [itemCount]);
 
   const scrollByPage = (direction: 1 | -1) => {
     const el = scrollRef.current;

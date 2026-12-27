@@ -1,22 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { Star } from "lucide-react";
+import { Star, X } from "lucide-react";
 import { ContentRow } from "@/components/ContentRow";
 import { SafeImage } from "@/components/SafeImage";
 import { useMoviesta } from "@/context/MoviestaContext";
+import { formatRating } from "@/lib/format";
 import { Title, WatchEntry } from "@/types/moviesta";
 
-function watchHref(entry: WatchEntry): string {
-  return entry.season && entry.episode
-    ? `/watch/${entry.id}?season=${entry.season}&episode=${entry.episode}`
-    : `/watch/${entry.id}`;
-}
-
 export function ContinueWatchingRow() {
-  const { watchHistory, getTitleById } = useMoviesta();
+  const { watchHistory, getTitleById, removeFromWatchHistory } = useMoviesta();
 
-  // Titles removed from the catalog may still be in the history
+  // A title may still be loading, or no longer exist on TMDB
   const items = watchHistory
     .map((entry) => ({ entry, title: getTitleById(entry.id) }))
     .filter((row): row is { entry: WatchEntry; title: Title } => row.title !== undefined);
@@ -26,38 +21,44 @@ export function ContinueWatchingRow() {
   return (
     <ContentRow title="Melanjutkan Tonton Film">
       {items.map(({ entry, title }) => (
-        <Link
+        <div
           key={entry.id}
-          href={watchHref(entry)}
-          draggable={false}
-          className="relative aspect-[15/8] w-[72%] shrink-0 snap-start overflow-hidden rounded-lg -outline-offset-2 sm:w-[44%] md:w-[31%] lg:w-[calc((100%-4.5rem)/4)]"
+          className="relative aspect-[15/8] w-[72%] shrink-0 snap-start sm:w-[44%] md:w-[31%] lg:w-[calc((100%-4.5rem)/4)]"
         >
-          <SafeImage
-            src={title.backdropUrl || title.posterUrl}
-            alt=""
-            fallbackLabel={title.title}
-            variant="backdrop"
-            className="h-full w-full"
-          />
-          <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-gradient-to-t from-black/90 to-transparent px-4 pb-4 pt-12">
-            <span className="min-w-0">
-              <span className="block truncate font-bold">{title.title}</span>
-              {entry.season && entry.episode && (
-                <span className="block text-xs text-white/80">
-                  Season {entry.season}, Episode {entry.episode}
-                </span>
-              )}
+          <Link
+            href={`/watch/${entry.id}`}
+            draggable={false}
+            className="relative block h-full overflow-hidden rounded-lg -outline-offset-2"
+          >
+            <SafeImage
+              path={title.backdropPath}
+              kind="backdrop"
+              sizes="(min-width: 64rem) 22vw, 72vw"
+              alt=""
+              className="h-full w-full"
+            />
+            <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-gradient-to-t from-black/90 to-transparent px-4 pb-4 pt-12">
+              <span className="min-w-0 truncate font-bold">{title.title}</span>
+              <span className="inline-flex shrink-0 items-center gap-1 text-sm">
+                <Star className="h-3.5 w-3.5 fill-current" />
+                {formatRating(title.rating)}/10
+              </span>
             </span>
-            <span className="inline-flex shrink-0 items-center gap-1 text-sm">
-              <Star className="h-3.5 w-3.5 fill-current" />
-              {title.rating.toFixed(1)}/10
+            <span className="absolute inset-x-0 bottom-0 h-1 bg-white/25">
+              <span className="block h-full bg-white" style={{ width: `${entry.progress}%` }} />
+              <span className="sr-only">Sudah ditonton {entry.progress}%</span>
             </span>
-          </span>
-          <span className="absolute inset-x-0 bottom-0 h-1 bg-white/25">
-            <span className="block h-full bg-white" style={{ width: `${entry.progress}%` }} />
-            <span className="sr-only">Sudah ditonton {entry.progress}%</span>
-          </span>
-        </Link>
+          </Link>
+          <button
+            type="button"
+            onClick={() => removeFromWatchHistory(entry.id)}
+            aria-label={`Hapus ${title.title} dari riwayat tontonan`}
+            title="Hapus dari riwayat"
+            className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-black/60 transition hover:bg-black/90"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
       ))}
     </ContentRow>
   );

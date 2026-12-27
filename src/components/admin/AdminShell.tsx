@@ -9,7 +9,7 @@ import { useMoviesta } from "@/context/MoviestaContext";
 function AdminShellInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { isAdminLoggedIn, isHydrated } = useMoviesta();
+  const { isAdminLoggedIn, isHydrated, saveFailed, fetchFailed } = useMoviesta();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const isLoginPage = pathname === "/admin/login";
@@ -21,20 +21,29 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
     }
   }, [isHydrated, isLoginPage, isAdminLoggedIn, router]);
 
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileOpen(false);
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [mobileOpen]);
+
   if (isLoginPage) {
     return <>{children}</>;
   }
 
   if (!isHydrated || !isAdminLoggedIn) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#0b0e14]">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-rose-500 border-t-transparent" />
+      <div className="flex min-h-screen items-center justify-center bg-canvas">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-white border-t-transparent" />
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen bg-[#0b0e14]">
+    <div className="flex min-h-screen bg-canvas">
       {/* Desktop Sidebar */}
       <div className="hidden lg:block lg:w-64 lg:shrink-0">
         <div className="sticky top-0 h-screen">
@@ -58,6 +67,13 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
         <AdminHeader onOpenMobileSidebar={() => setMobileOpen(true)} />
+        {(saveFailed || fetchFailed) && (
+          <p role="alert" className="bg-badge px-4 py-3 text-sm sm:px-6 lg:px-8">
+            {saveFailed
+              ? "Perubahan terakhir tidak tersimpan karena penyimpanan browser penuh atau diblokir."
+              : "Sebagian judul gagal dimuat dari TMDB. Muat ulang halaman untuk mencoba lagi."}
+          </p>
+        )}
         <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
       </div>
     </div>
@@ -68,8 +84,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-[#0b0e14]">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-rose-500 border-t-transparent" />
+        <div className="flex min-h-screen items-center justify-center bg-canvas">
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-white border-t-transparent" />
         </div>
       }
     >

@@ -8,7 +8,6 @@ import { EmptyState } from "@/components/EmptyState";
 import { MovieCard } from "@/components/MovieCard";
 import { PosterGridSkeleton } from "@/components/PosterGridSkeleton";
 import { SearchBar } from "@/components/SearchBar";
-import { ALL_GENRES } from "@/data/titles";
 import { useMoviesta } from "@/context/MoviestaContext";
 import { ContentType, SortOption } from "@/types/moviesta";
 
@@ -31,7 +30,7 @@ function replaceParams(changes: Record<string, string | null>) {
 
 function CatalogContent() {
   const searchParams = useSearchParams();
-  const { titles, isHydrated } = useMoviesta();
+  const { titles, isHydrated, isLoadingTitles } = useMoviesta();
 
   // The URL is the source of truth for filters, so they survive back and can be shared
   const typeParam = searchParams.get("type");
@@ -67,9 +66,7 @@ function CatalogContent() {
   };
 
   const availableGenres = useMemo(() => {
-    const set = new Set<string>(ALL_GENRES);
-    titles.forEach((t) => t.genres.forEach((g) => set.add(g)));
-    return Array.from(set).sort((a, b) => a.localeCompare(b));
+    return [...new Set(titles.flatMap((t) => t.genres))].sort((a, b) => a.localeCompare(b));
   }, [titles]);
 
   const selectedGenre =
@@ -87,7 +84,7 @@ function CatalogContent() {
       )
       .sort((a, b) => {
         if (sortBy === "newest") {
-          return b.releaseYear - a.releaseYear || b.rating - a.rating;
+          return b.releaseDate.localeCompare(a.releaseDate);
         }
         if (sortBy === "rating") return b.rating - a.rating;
         if (sortBy === "title") return a.title.localeCompare(b.title);
@@ -118,7 +115,6 @@ function CatalogContent() {
           <SearchBar
             value={query}
             onChange={handleQueryChange}
-            inputClassName="rounded-full border-white/20 bg-panel placeholder:text-white/60 focus:border-white"
           />
         </div>
       </div>
@@ -135,7 +131,7 @@ function CatalogContent() {
         onReset={handleReset}
       />
 
-      {!isHydrated ? (
+      {!isHydrated || (isLoadingTitles && titles.length === 0) ? (
         <PosterGridSkeleton count={10} />
       ) : filteredTitles.length === 0 ? (
         <EmptyState

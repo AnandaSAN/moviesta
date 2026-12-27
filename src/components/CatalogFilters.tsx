@@ -49,7 +49,7 @@ export function CatalogFilters({
               className={`rounded-full px-5 py-2.5 text-sm font-bold transition ${
                 active
                   ? "bg-primary hover:bg-primary-hover"
-                  : "bg-panel text-white/80 hover:bg-[#40464a] hover:text-white"
+                  : "bg-panel text-white/80 hover:bg-panel-hover hover:text-white"
               }`}
             >
               {option.label}

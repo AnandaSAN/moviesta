@@ -1,72 +1,45 @@
-"use client";
-
-import Link from "next/link";
-import { Film } from "lucide-react";
-import { useParams } from "next/navigation";
-import { Suspense, useMemo } from "react";
-import { EmptyState } from "@/components/EmptyState";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { TitleDetails } from "@/components/TitleDetails";
-import { useMoviesta } from "@/context/MoviestaContext";
+import { DEFAULT_CURATION } from "@/data/curation";
+import { imageUrl } from "@/lib/images";
+import { getSeasonEpisodes, getTitleDetail } from "@/lib/tmdb";
 
-function TitleDetailContent() {
-  const params = useParams<{ id: string }>();
-  const { titles, getTitleById, isHydrated } = useMoviesta();
+// Wait for the finished page instead of streaming a shell, so an unknown id returns a real 404
+export const ensureStatic = "navigation";
+export const instant = false;
 
-  const id = typeof params?.id === "string" ? params.id : "";
-  const item = getTitleById(id);
-
-  const recommendations = useMemo(() => {
-    if (!item) return [];
-    return titles
-      .filter(
-        (other) =>
-          other.id !== item.id &&
-          other.genres.some((g) => item.genres.includes(g))
-      )
-      .slice(0, 5);
-  }, [titles, item]);
-
-  if (!isHydrated) {
-    return (
-      <div className="h-[420px] animate-pulse bg-panel lg:h-[600px]" />
-    );
-  }
-
-  if (!item) {
-    return (
-      <EmptyState
-        icon={Film}
-        headingLevel="h1"
-        title="Judul Tidak Ditemukan"
-        description={"Judul ini tidak ada di katalog atau sudah dihapus."}
-      >
-        <Link
-          href="/catalog"
-          className="rounded-full bg-primary px-6 py-2.5 font-bold transition hover:bg-primary-hover"
-        >
-          Jelajahi Katalog
-        </Link>
-        <Link
-          href="/"
-          className="rounded-full bg-panel px-6 py-2.5 font-bold transition hover:bg-[#40464a]"
-        >
-          Ke Beranda
-        </Link>
-      </EmptyState>
-    );
-  }
-
-  return <TitleDetails item={item} recommendations={recommendations} />;
+export function generateStaticParams() {
+  return DEFAULT_CURATION.filter((item) => item.featured).map(({ id }) => ({ id }));
 }
 
-export default function TitleDetailPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="h-[420px] animate-pulse bg-panel lg:h-[600px]" />
-      }
-    >
-      <TitleDetailContent />
-    </Suspense>
-  );
+export async function generateMetadata({ params }: PageProps<"/title/[id]">): Promise<Metadata> {
+  const detail = await getTitleDetail((await params).id);
+  if (!detail) return { title: "Tidak Ditemukan" };
+
+  const { title } = detail;
+  const image = title.backdropPath && imageUrl(title.backdropPath, "backdrop", 1280);
+  return {
+    title: title.title,
+    description: title.synopsis,
+    openGraph: {
+      title: title.title,
+      description: title.synopsis,
+      images: image ? [image] : undefined,
+    },
+  };
+}
+
+export default async function TitlePage({ params }: PageProps<"/title/[id]">) {
+  const { id } = await params;
+  const detail = await getTitleDetail(id);
+  if (!detail) notFound();
+
+  const firstSeason = detail.seasons[0];
+  // Without episodes the rest of the page is still useful
+  const firstEpisodes = firstSeason
+    ? await getSeasonEpisodes(id, firstSeason.seasonNumber).catch(() => null)
+    : null;
+
+  return <TitleDetails detail={detail} firstEpisodes={firstEpisodes} />;
 }

@@ -1,36 +1,32 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Lato } from "next/font/google";
 import { MoviestaProvider } from "@/context/MoviestaContext";
+import { DEFAULT_CURATION } from "@/data/curation";
+import { getTitles } from "@/lib/tmdb";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const lato = Lato({
+  variable: "--font-lato",
+  weight: ["400", "700"],
   subsets: ["latin"],
 });
 
 export const metadata: Metadata = {
-  title: "Moviesta — Jelajahi Film & Series Pilihan",
+  title: {
+    default: "Moviesta: Jelajahi Film & Series Pilihan",
+    template: "%s | Moviesta",
+  },
   description:
-    "Prototipe platform streaming modern Moviesta untuk portofolio, dibangun dengan Next.js App Router, TypeScript, dan Tailwind CSS.",
+    "Katalog film dan series pilihan dengan sinopsis, daftar episode, dan trailer. Proyek portofolio dengan data dari TMDB.",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const { titles } = await getTitles(DEFAULT_CURATION.map((item) => item.id));
+
   return (
-    <html
-      lang="id"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col bg-[#0b0e14] text-slate-50 selection:bg-rose-500/30 selection:text-rose-200">
-        <MoviestaProvider>{children}</MoviestaProvider>
+    <html lang="id" className={`${lato.variable} h-full antialiased`}>
+      <body className="flex min-h-full flex-col bg-canvas text-white">
+        <MoviestaProvider initialTitles={titles}>{children}</MoviestaProvider>
       </body>
     </html>
   );

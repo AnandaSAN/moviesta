@@ -1,58 +1,64 @@
 export type ContentType = "movie" | "series";
 
-export interface Episode {
-  id: string;
-  episodeNumber: number;
-  title: string;
-  duration: string;
-  synopsis: string;
-}
-
-export interface Season {
-  seasonNumber: number;
-  title?: string;
-  episodes: Episode[];
-}
-
+/** Catalog entry built from TMDB data. `id` carries the TMDB kind, e.g. "movie-27205" or "tv-1396". */
 export interface Title {
   id: string;
   title: string;
   type: ContentType;
   synopsis: string;
-  posterUrl: string;
-  backdropUrl: string;
+  posterPath: string | null;
+  backdropPath: string | null;
   genres: string[];
-  releaseYear: number;
-  rating: number; // 0.0 - 10.0
+  releaseDate: string; // YYYY-MM-DD, empty when unknown
+  rating: number; // 0.0 - 10.0, 0 when not rated yet
+  popularity: number;
   duration?: string;
-  cast: string[];
+  certification?: string;
+  hasNewEpisode: boolean;
+  trailerKey?: string; // YouTube video id
+}
+
+export interface CatalogTitle extends Title {
   featured: boolean;
-  popularity: number; // 1 - 100
-  seasons?: Season[];
-  createdAt?: string;
+}
+
+export interface SeasonSummary {
+  seasonNumber: number;
+  name: string;
+}
+
+export interface Episode {
+  episodeNumber: number;
+  title: string;
+  synopsis: string;
+  duration?: string;
+  stillPath: string | null;
+}
+
+export interface TitleDetail {
+  title: Title;
+  cast: string[];
+  seasons: SeasonSummary[];
+}
+
+export interface SearchResult {
+  id: string;
+  title: string;
+  type: ContentType;
+  releaseDate: string;
+  rating: number;
+  posterPath: string | null;
+}
+
+/** What the admin curates. Only ids are stored; the data itself always comes from TMDB. */
+export interface CurationItem {
+  id: string;
+  featured: boolean;
 }
 
 export interface WatchEntry {
   id: string;
   progress: number; // 1 - 99 (percent)
-  season?: number;
-  episode?: number;
 }
 
 export type SortOption = "popular" | "newest" | "rating" | "title";
-
-export interface TitleFormValues {
-  title: string;
-  type: ContentType;
-  synopsis: string;
-  posterUrl: string;
-  backdropUrl: string;
-  genres: string[];
-  releaseYear: number;
-  rating: number;
-  duration: string;
-  cast: string[];
-  featured: boolean;
-  popularity: number;
-  seasons?: Season[];
-}

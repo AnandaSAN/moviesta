@@ -1,74 +1,24 @@
-"use client";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { TrailerPlayer } from "@/components/TrailerPlayer";
+import { DEFAULT_CURATION } from "@/data/curation";
+import { getTitleDetail } from "@/lib/tmdb";
 
-import Link from "next/link";
-import { Film } from "lucide-react";
-import { useParams, useSearchParams } from "next/navigation";
-import { Suspense } from "react";
-import { EmptyState } from "@/components/EmptyState";
-import { VideoPlayerDemo } from "@/components/VideoPlayerDemo";
-import { useMoviesta } from "@/context/MoviestaContext";
+// Wait for the finished page instead of streaming a shell, so an unknown id returns a real 404
+export const ensureStatic = "navigation";
+export const instant = false;
 
-function WatchContent() {
-  const params = useParams<{ id: string }>();
-  const searchParams = useSearchParams();
-  const { getTitleById, isHydrated } = useMoviesta();
-
-  const id = typeof params?.id === "string" ? params.id : "";
-  const item = getTitleById(id);
-
-  const seasonParam = searchParams.get("season")
-    ? Number(searchParams.get("season"))
-    : undefined;
-  const episodeParam = searchParams.get("episode")
-    ? Number(searchParams.get("episode"))
-    : undefined;
-
-  if (!isHydrated) {
-    return (
-      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
-        <div className="aspect-video w-full animate-pulse rounded-2xl bg-[#121722]" />
-      </div>
-    );
-  }
-
-  if (!item) {
-    return (
-      <EmptyState
-        icon={Film}
-        headingLevel="h1"
-        title="Video Tidak Ditemukan"
-        description={"Judul ini tidak ada di katalog atau sudah dihapus."}
-      >
-        <Link
-          href="/catalog"
-          className="rounded-full bg-primary px-6 py-2.5 font-bold transition hover:bg-primary-hover"
-        >
-          Jelajahi Katalog
-        </Link>
-      </EmptyState>
-    );
-  }
-
-  return (
-    <VideoPlayerDemo
-      key={`${item.id}-${seasonParam}-${episodeParam}`}
-      item={item}
-      seasonParam={seasonParam}
-      episodeParam={episodeParam}
-    />
-  );
+export function generateStaticParams() {
+  return DEFAULT_CURATION.filter((item) => item.featured).map(({ id }) => ({ id }));
 }
 
-export default function WatchPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
-          <div className="aspect-video w-full animate-pulse rounded-2xl bg-[#121722]" />
-        </div>
-      }
-    >
-      <WatchContent />
-    </Suspense>
-  );
+export async function generateMetadata({ params }: PageProps<"/watch/[id]">): Promise<Metadata> {
+  const detail = await getTitleDetail((await params).id);
+  return { title: detail ? `Trailer ${detail.title.title}` : "Tidak Ditemukan" };
+}
+
+export default async function WatchPage({ params }: PageProps<"/watch/[id]">) {
+  const detail = await getTitleDetail((await params).id);
+  if (!detail) notFound();
+  return <TrailerPlayer key={detail.title.id} item={detail.title} />;
 }

@@ -1,104 +1,65 @@
-import { INITIAL_TITLES } from "@/data/titles";
-import { Title, WatchEntry } from "@/types/moviesta";
+import { DEFAULT_CURATION } from "@/data/curation";
+import { CurationItem, WatchEntry } from "@/types/moviesta";
 
-const TITLES_KEY = "moviesta_titles_v1";
-const FAVORITES_KEY = "moviesta_favorites_v1";
-const WATCH_HISTORY_KEY = "moviesta_watch_history_v1";
+const CURATION_KEY = "moviesta_curation_v1";
+const FAVORITES_KEY = "moviesta_favorites_v2";
+const WATCH_HISTORY_KEY = "moviesta_watch_history_v2";
 const ADMIN_AUTH_KEY = "moviesta_admin_demo_auth_v1";
 
-function isBrowser(): boolean {
-  return typeof window !== "undefined" && typeof window.localStorage !== "undefined";
-}
-
-export function loadOrInitTitles(): Title[] {
-  if (!isBrowser()) return INITIAL_TITLES;
-
+function readList<T>(key: string, isValid: (value: unknown) => value is T): T[] | null {
   try {
-    const raw = window.localStorage.getItem(TITLES_KEY);
-    if (!raw) {
-      window.localStorage.setItem(TITLES_KEY, JSON.stringify(INITIAL_TITLES));
-      return INITIAL_TITLES;
-    }
-
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed) || parsed.length === 0) {
-      window.localStorage.setItem(TITLES_KEY, JSON.stringify(INITIAL_TITLES));
-      return INITIAL_TITLES;
-    }
-    return parsed as Title[];
+    const raw = window.localStorage.getItem(key);
+    if (raw === null) return null;
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter(isValid) : null;
   } catch {
-    return INITIAL_TITLES;
+    return null;
   }
 }
 
-export function saveTitles(titles: Title[]): void {
-  if (!isBrowser()) return;
+/** Returns false when the browser refuses to store the value (quota, private mode). */
+function write(key: string, value: unknown): boolean {
   try {
-    window.localStorage.setItem(TITLES_KEY, JSON.stringify(titles));
+    window.localStorage.setItem(key, JSON.stringify(value));
+    return true;
   } catch {
-    // Ignore quota or storage errors in demo mode
+    return false;
   }
 }
 
-export function resetTitlesToDefault(): Title[] {
-  if (isBrowser()) {
-    try {
-      window.localStorage.setItem(TITLES_KEY, JSON.stringify(INITIAL_TITLES));
-    } catch {
-      // Ignore storage errors
-    }
-  }
-  return INITIAL_TITLES;
-}
-
-export function loadFavorites(): string[] {
-  if (!isBrowser()) return [];
+function remove(key: string): boolean {
   try {
-    const raw = window.localStorage.getItem(FAVORITES_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed.filter((id) => typeof id === "string") as string[]) : [];
+    window.localStorage.removeItem(key);
+    return true;
   } catch {
-    return [];
+    return false;
   }
 }
 
-export function saveFavorites(ids: string[]): void {
-  if (!isBrowser()) return;
-  try {
-    window.localStorage.setItem(FAVORITES_KEY, JSON.stringify(ids));
-  } catch {
-    // Ignore storage errors
-  }
+const isString = (value: unknown): value is string => typeof value === "string";
+
+function isCurationItem(value: unknown): value is CurationItem {
+  const item = value as Partial<CurationItem> | null;
+  return typeof item?.id === "string" && typeof item.featured === "boolean";
 }
 
 function isWatchEntry(value: unknown): value is WatchEntry {
-  if (typeof value !== "object" || value === null) return false;
-  const entry = value as Partial<WatchEntry>;
-  return typeof entry.id === "string" && typeof entry.progress === "number";
+  const entry = value as Partial<WatchEntry> | null;
+  return typeof entry?.id === "string" && typeof entry.progress === "number";
 }
 
-export function loadWatchHistory(): WatchEntry[] {
-  if (!isBrowser()) return [];
-  try {
-    const parsed = JSON.parse(window.localStorage.getItem(WATCH_HISTORY_KEY) ?? "[]");
-    return Array.isArray(parsed) ? parsed.filter(isWatchEntry) : [];
-  } catch {
-    return [];
-  }
-}
+/** An empty saved list is a real choice by the admin and is kept. */
+export const loadCuration = () => readList(CURATION_KEY, isCurationItem) ?? DEFAULT_CURATION;
+export const saveCuration = (items: CurationItem[]) => write(CURATION_KEY, items);
+export const clearCuration = () => remove(CURATION_KEY);
 
-export function saveWatchHistory(entries: WatchEntry[]): void {
-  if (!isBrowser()) return;
-  try {
-    window.localStorage.setItem(WATCH_HISTORY_KEY, JSON.stringify(entries));
-  } catch {
-    // Ignore storage errors
-  }
-}
+export const loadFavorites = () => readList(FAVORITES_KEY, isString) ?? [];
+export const saveFavorites = (ids: string[]) => write(FAVORITES_KEY, ids);
+
+export const loadWatchHistory = () => readList(WATCH_HISTORY_KEY, isWatchEntry) ?? [];
+export const saveWatchHistory = (entries: WatchEntry[]) => write(WATCH_HISTORY_KEY, entries);
 
 export function loadAdminAuth(): boolean {
-  if (!isBrowser()) return false;
   try {
     return window.localStorage.getItem(ADMIN_AUTH_KEY) === "true";
   } catch {
@@ -106,25 +67,5 @@ export function loadAdminAuth(): boolean {
   }
 }
 
-export function saveAdminAuth(loggedIn: boolean): void {
-  if (!isBrowser()) return;
-  try {
-    if (loggedIn) {
-      window.localStorage.setItem(ADMIN_AUTH_KEY, "true");
-    } else {
-      window.localStorage.removeItem(ADMIN_AUTH_KEY);
-    }
-  } catch {
-    // Ignore storage errors
-  }
-}
-
-export function slugifyTitle(text: string): string {
-  const base = text
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9\s-]/g, "")
-    .replace(/\s+/g, "-")
-    .replace(/-+/g, "-");
-  return base || `title-${Date.now()}`;
-}
+export const saveAdminAuth = (loggedIn: boolean) =>
+  loggedIn ? write(ADMIN_AUTH_KEY, true) : remove(ADMIN_AUTH_KEY);

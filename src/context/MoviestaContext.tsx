@@ -1,261 +1,226 @@
 "use client";
 
-import React, {
+import {
   createContext,
-  useCallback,
+  ReactNode,
   useContext,
+  useEffect,
   useMemo,
   useSyncExternalStore,
 } from "react";
-import { INITIAL_TITLES } from "@/data/titles";
+import { DEFAULT_CURATION } from "@/data/curation";
 import {
+  clearCuration,
   loadAdminAuth,
+  loadCuration,
   loadFavorites,
-  loadOrInitTitles,
   loadWatchHistory,
-  resetTitlesToDefault,
   saveAdminAuth,
+  saveCuration,
   saveFavorites,
-  saveTitles,
   saveWatchHistory,
-  slugifyTitle,
 } from "@/lib/storage";
-import { Title, TitleFormValues, WatchEntry } from "@/types/moviesta";
+import { CatalogTitle, CurationItem, Title, WatchEntry } from "@/types/moviesta";
 
 const MAX_WATCH_HISTORY = 12;
+const FETCH_BATCH_SIZE = 50;
 
-interface StoreSnapshot {
-  titles: Title[];
+interface PersistedState {
+  curation: CurationItem[];
   favorites: string[];
   watchHistory: WatchEntry[];
   isAdminLoggedIn: boolean;
 }
 
+interface StoreSnapshot extends PersistedState {
+  /** Titles loaded in the browser; null means TMDB does not have them. */
+  fetchedTitles: Record<string, Title | null>;
+  fetchFailed: boolean;
+  saveFailed: boolean;
+}
+
 const SERVER_SNAPSHOT: StoreSnapshot = {
-  titles: INITIAL_TITLES,
+  curation: DEFAULT_CURATION,
   favorites: [],
   watchHistory: [],
   isAdminLoggedIn: false,
+  fetchedTitles: {},
+  fetchFailed: false,
+  saveFailed: false,
 };
 
 let clientSnapshot: StoreSnapshot | null = null;
 const listeners = new Set<() => void>();
 
-function getClientSnapshot(): StoreSnapshot {
-  if (!clientSnapshot) {
-    clientSnapshot = {
-      titles: loadOrInitTitles(),
-      favorites: loadFavorites(),
-      watchHistory: loadWatchHistory(),
-      isAdminLoggedIn: loadAdminAuth(),
-    };
-  }
-  return clientSnapshot;
-}
-
-function getServerSnapshot(): StoreSnapshot {
-  return SERVER_SNAPSHOT;
-}
-
-function updateClientSnapshot(updater: (prev: StoreSnapshot) => StoreSnapshot) {
-  const prev = getClientSnapshot();
-  clientSnapshot = updater(prev);
-  listeners.forEach((listener) => listener());
-}
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
+function loadPersisted(): PersistedState {
+  return {
+    curation: loadCuration(),
+    favorites: loadFavorites(),
+    watchHistory: loadWatchHistory(),
+    isAdminLoggedIn: loadAdminAuth(),
   };
 }
 
-const emptySubscribe = () => () => {};
-
-interface MoviestaContextValue {
-  titles: Title[];
-  favorites: string[];
-  watchHistory: WatchEntry[];
-  isHydrated: boolean;
-  isAdminLoggedIn: boolean;
-  toggleFavorite: (id: string) => void;
-  isFavorite: (id: string) => boolean;
-  recordWatchProgress: (entry: WatchEntry) => void;
-  getTitleById: (id: string) => Title | undefined;
-  addTitle: (values: TitleFormValues) => Title;
-  updateTitle: (id: string, values: TitleFormValues) => Title | null;
-  deleteTitle: (id: string) => void;
-  toggleFeatured: (id: string) => void;
-  resetCatalog: () => void;
-  loginAdminDemo: () => void;
-  logoutAdminDemo: () => void;
+function getClientSnapshot(): StoreSnapshot {
+  clientSnapshot ??= { ...SERVER_SNAPSHOT, ...loadPersisted() };
+  return clientSnapshot;
 }
+
+function setSnapshot(patch: Partial<StoreSnapshot>) {
+  clientSnapshot = { ...getClientSnapshot(), ...patch };
+  listeners.forEach((listener) => listener());
+}
+
+/** Another tab changed the data: take its version instead of overwriting it later. */
+function handleStorageEvent() {
+  setSnapshot(loadPersisted());
+}
+
+function subscribe(listener: () => void): () => void {
+  if (listeners.size === 0) window.addEventListener("storage", handleStorageEvent);
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size === 0) window.removeEventListener("storage", handleStorageEvent);
+  };
+}
+
+function setCuration(curation: CurationItem[]) {
+  setSnapshot({ curation, saveFailed: !saveCuration(curation) });
+}
+
+const actions = {
+  toggleFavorite(id: string) {
+    const { favorites } = getClientSnapshot();
+    const next = favorites.includes(id)
+      ? favorites.filter((item) => item !== id)
+      : [...favorites, id];
+    setSnapshot({ favorites: next, saveFailed: !saveFavorites(next) });
+  },
+  /** Most recent first; a finished title (100) or one barely started (0) is dropped. */
+  recordWatchProgress(entry: WatchEntry) {
+    const others = getClientSnapshot().watchHistory.filter((item) => item.id !== entry.id);
+    const isPartial = entry.progress > 0 && entry.progress < 100;
+    const next = (isPartial ? [entry, ...others] : others).slice(0, MAX_WATCH_HISTORY);
+    setSnapshot({ watchHistory: next, saveFailed: !saveWatchHistory(next) });
+  },
+  removeFromWatchHistory(id: string) {
+    const next = getClientSnapshot().watchHistory.filter((item) => item.id !== id);
+    setSnapshot({ watchHistory: next, saveFailed: !saveWatchHistory(next) });
+  },
+  addToCatalog(id: string) {
+    const { curation } = getClientSnapshot();
+    if (curation.some((item) => item.id === id)) return;
+    setCuration([{ id, featured: false }, ...curation]);
+  },
+  removeFromCatalog(id: string) {
+    setCuration(getClientSnapshot().curation.filter((item) => item.id !== id));
+  },
+  toggleFeatured(id: string) {
+    setCuration(
+      getClientSnapshot().curation.map((item) =>
+        item.id === id ? { ...item, featured: !item.featured } : item
+      )
+    );
+  },
+  resetCatalog() {
+    setSnapshot({ curation: DEFAULT_CURATION, saveFailed: !clearCuration() });
+  },
+  loginAdminDemo() {
+    setSnapshot({ isAdminLoggedIn: true, saveFailed: !saveAdminAuth(true) });
+  },
+  logoutAdminDemo() {
+    setSnapshot({ isAdminLoggedIn: false, saveFailed: !saveAdminAuth(false) });
+  },
+};
+
+async function fetchMissingTitles(ids: string[], signal: AbortSignal) {
+  try {
+    for (let start = 0; start < ids.length; start += FETCH_BATCH_SIZE) {
+      const batch = ids.slice(start, start + FETCH_BATCH_SIZE);
+      const response = await fetch(`/api/titles?ids=${batch.join(",")}`, { signal });
+      if (!response.ok) throw new Error(`Status ${response.status}`);
+      const data: { titles: Title[]; notFound: string[] } = await response.json();
+      setSnapshot({
+        fetchFailed: data.titles.length + data.notFound.length < batch.length,
+        fetchedTitles: {
+          ...getClientSnapshot().fetchedTitles,
+          ...Object.fromEntries(data.titles.map((title) => [title.id, title])),
+          ...Object.fromEntries(data.notFound.map((id) => [id, null])),
+        },
+      });
+    }
+  } catch {
+    if (!signal.aborted) setSnapshot({ fetchFailed: true });
+  }
+}
+
+type MoviestaContextValue = Omit<StoreSnapshot, "fetchedTitles"> &
+  typeof actions & {
+    /** The curated catalog, in the order the admin added it. */
+    titles: CatalogTitle[];
+    isHydrated: boolean;
+    /** Some catalog, favorite or history titles are still being loaded. */
+    isLoadingTitles: boolean;
+    isFavorite: (id: string) => boolean;
+    getTitleById: (id: string) => Title | undefined;
+  };
 
 const MoviestaContext = createContext<MoviestaContextValue | undefined>(undefined);
 
-export function MoviestaProvider({ children }: { children: React.ReactNode }) {
-  const snapshot = useSyncExternalStore(
-    subscribe,
-    getClientSnapshot,
-    getServerSnapshot
-  );
+const emptySubscribe = () => () => {};
+
+export function MoviestaProvider({
+  initialTitles,
+  children,
+}: {
+  initialTitles: Title[];
+  children: ReactNode;
+}) {
+  const snapshot = useSyncExternalStore(subscribe, getClientSnapshot, () => SERVER_SNAPSHOT);
   const isHydrated = useSyncExternalStore(
     emptySubscribe,
     () => true,
     () => false
   );
+  const { curation, favorites, watchHistory, fetchedTitles, fetchFailed } = snapshot;
 
-  const { titles, favorites, watchHistory, isAdminLoggedIn } = snapshot;
+  const titlesById = useMemo(() => {
+    const map = new Map<string, Title | null>(Object.entries(fetchedTitles));
+    initialTitles.forEach((title) => map.set(title.id, title));
+    return map;
+  }, [fetchedTitles, initialTitles]);
 
-  const toggleFavorite = useCallback((id: string) => {
-    updateClientSnapshot((prev) => {
-      const nextFavs = prev.favorites.includes(id)
-        ? prev.favorites.filter((item) => item !== id)
-        : [...prev.favorites, id];
-      saveFavorites(nextFavs);
-      return { ...prev, favorites: nextFavs };
-    });
-  }, []);
+  const missingIds = useMemo(() => {
+    const needed = new Set([
+      ...curation.map((item) => item.id),
+      ...favorites,
+      ...watchHistory.map((entry) => entry.id),
+    ]);
+    return [...needed].filter((id) => !titlesById.has(id)).join(",");
+  }, [curation, favorites, watchHistory, titlesById]);
 
-  const isFavorite = useCallback(
-    (id: string) => favorites.includes(id),
-    [favorites]
-  );
-
-  // Most recent first; a finished or restarted title (progress 0 or 100) is dropped.
-  const recordWatchProgress = useCallback((entry: WatchEntry) => {
-    updateClientSnapshot((prev) => {
-      const others = prev.watchHistory.filter((item) => item.id !== entry.id);
-      const isPartial = entry.progress > 0 && entry.progress < 100;
-      const next = (isPartial ? [entry, ...others] : others).slice(0, MAX_WATCH_HISTORY);
-      saveWatchHistory(next);
-      return { ...prev, watchHistory: next };
-    });
-  }, []);
-
-  const getTitleById = useCallback(
-    (id: string) => titles.find((item) => item.id === id),
-    [titles]
-  );
-
-  const addTitle = useCallback((values: TitleFormValues): Title => {
-    const baseSlug = slugifyTitle(values.title);
-    let created: Title = {
-      ...values,
-      id: baseSlug,
-      createdAt: new Date().toISOString(),
-    };
-
-    updateClientSnapshot((prev) => {
-      const exists = prev.titles.some((t) => t.id === baseSlug);
-      if (exists) {
-        created = {
-          ...created,
-          id: `${baseSlug}-${Date.now().toString().slice(-4)}`,
-        };
-      }
-      const nextTitles = [created, ...prev.titles];
-      saveTitles(nextTitles);
-      return { ...prev, titles: nextTitles };
-    });
-
-    return created;
-  }, []);
-
-  const updateTitle = useCallback((id: string, values: TitleFormValues): Title | null => {
-    let updatedItem: Title | null = null;
-    updateClientSnapshot((prev) => {
-      const nextTitles = prev.titles.map((item) => {
-        if (item.id !== id) return item;
-        updatedItem = {
-          ...item,
-          ...values,
-          id: item.id,
-        };
-        return updatedItem;
-      });
-      saveTitles(nextTitles);
-      return { ...prev, titles: nextTitles };
-    });
-    return updatedItem;
-  }, []);
-
-  const deleteTitle = useCallback((id: string) => {
-    updateClientSnapshot((prev) => {
-      const nextTitles = prev.titles.filter((item) => item.id !== id);
-      saveTitles(nextTitles);
-      const nextFavs = prev.favorites.includes(id)
-        ? prev.favorites.filter((item) => item !== id)
-        : prev.favorites;
-      if (nextFavs !== prev.favorites) {
-        saveFavorites(nextFavs);
-      }
-      return { ...prev, titles: nextTitles, favorites: nextFavs };
-    });
-  }, []);
-
-  const toggleFeatured = useCallback((id: string) => {
-    updateClientSnapshot((prev) => {
-      const nextTitles = prev.titles.map((item) =>
-        item.id === id ? { ...item, featured: !item.featured } : item
-      );
-      saveTitles(nextTitles);
-      return { ...prev, titles: nextTitles };
-    });
-  }, []);
-
-  const resetCatalog = useCallback(() => {
-    const reset = resetTitlesToDefault();
-    updateClientSnapshot((prev) => ({ ...prev, titles: reset }));
-  }, []);
-
-  const loginAdminDemo = useCallback(() => {
-    saveAdminAuth(true);
-    updateClientSnapshot((prev) => ({ ...prev, isAdminLoggedIn: true }));
-  }, []);
-
-  const logoutAdminDemo = useCallback(() => {
-    saveAdminAuth(false);
-    updateClientSnapshot((prev) => ({ ...prev, isAdminLoggedIn: false }));
-  }, []);
+  useEffect(() => {
+    if (!isHydrated || !missingIds) return;
+    const controller = new AbortController();
+    fetchMissingTitles(missingIds.split(","), controller.signal);
+    return () => controller.abort();
+  }, [isHydrated, missingIds]);
 
   const value = useMemo<MoviestaContextValue>(
     () => ({
-      titles,
-      favorites,
-      watchHistory,
+      ...snapshot,
+      ...actions,
+      titles: curation.flatMap(({ id, featured }) => {
+        const title = titlesById.get(id);
+        return title ? [{ ...title, featured }] : [];
+      }),
       isHydrated,
-      isAdminLoggedIn,
-      toggleFavorite,
-      isFavorite,
-      recordWatchProgress,
-      getTitleById,
-      addTitle,
-      updateTitle,
-      deleteTitle,
-      toggleFeatured,
-      resetCatalog,
-      loginAdminDemo,
-      logoutAdminDemo,
+      isLoadingTitles: missingIds !== "" && !fetchFailed,
+      isFavorite: (id) => favorites.includes(id),
+      getTitleById: (id) => titlesById.get(id) ?? undefined,
     }),
-    [
-      titles,
-      favorites,
-      watchHistory,
-      isHydrated,
-      isAdminLoggedIn,
-      toggleFavorite,
-      isFavorite,
-      recordWatchProgress,
-      getTitleById,
-      addTitle,
-      updateTitle,
-      deleteTitle,
-      toggleFeatured,
-      resetCatalog,
-      loginAdminDemo,
-      logoutAdminDemo,
-    ]
+    [snapshot, curation, favorites, titlesById, isHydrated, missingIds, fetchFailed]
   );
 
   return <MoviestaContext.Provider value={value}>{children}</MoviestaContext.Provider>;

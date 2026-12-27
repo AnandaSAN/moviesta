@@ -2,6 +2,8 @@
 
 > Dokumen ini digunakan untuk memonitor progres pembangunan prototipe website streaming **Moviesta** (Next.js App Router, TypeScript, Tailwind CSS).
 
+> **Catatan:** dokumen ini mencatat versi pertama yang memakai data dummy. Sejak Desember 2026 data berasal dari TMDB; lihat [PRD.md](PRD.md) dan [IMPROVEMENTS.md](IMPROVEMENTS.md).
+
 ## 1. Setup & Fondasi Proyek
 - [x] Inisialisasi Next.js App Router, TypeScript, Tailwind CSS, dan ESLint
 - [x] Konfigurasi tema gelap sinematik (latar hitam kebiruan `#0b0e14`, permukaan `#121722`, teks putih/abu-abu, aksen merah koral `#f43f5e`)

@@ -1,36 +1,37 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Moviesta
 
-## Getting Started
+Katalog film dan series bergaya platform streaming, dibuat sebagai proyek portofolio dengan Next.js dan Tailwind CSS. Data film dan trailer berasal dari TMDB. Tidak ada film penuh yang diputar.
 
-First, run the development server:
+## Menjalankan proyek
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. Pasang dependensi:
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+   ```bash
+   npm install
+   ```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+2. Buat akun di [TMDB](https://www.themoviedb.org), lalu salin **API Read Access Token** dari halaman [pengaturan API](https://www.themoviedb.org/settings/api).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+3. Buat file `.env.local` di folder proyek:
 
-## Learn More
+   ```
+   TMDB_ACCESS_TOKEN=token_anda
+   ```
 
-To learn more about Next.js, take a look at the following resources:
+   File ini tidak ikut ter-commit. Jangan memakai awalan `NEXT_PUBLIC_`, karena token akan terlihat di browser.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+4. Jalankan server pengembangan, lalu buka [http://localhost:3000](http://localhost:3000):
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+   ```bash
+   npm run dev
+   ```
 
-## Deploy on Vercel
+Token juga dibutuhkan saat `npm run build`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Panel admin
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Buka `/admin`. Login-nya simulasi tanpa kata sandi. Di sana Anda bisa mencari judul di TMDB, menambahkannya ke katalog, dan memilih judul unggulan. Perubahan hanya tersimpan di browser yang dipakai. Katalog bawaan untuk semua pengunjung diatur di `src/data/curation.ts`.
+
+## Atribusi
+
+This website uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. API TMDB hanya boleh dipakai untuk proyek non-komersial.

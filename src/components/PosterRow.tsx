@@ -6,6 +6,7 @@ import { PointerEvent, useEffect, useRef, useState } from "react";
 import { ContentRow } from "@/components/ContentRow";
 import { SafeImage } from "@/components/SafeImage";
 import { useMoviesta } from "@/context/MoviestaContext";
+import { formatRating } from "@/lib/format";
 import { Title } from "@/types/moviesta";
 
 const OPEN_DELAY_MS = 400;
@@ -15,7 +16,6 @@ interface PosterRowProps {
   title: string;
   items: Title[];
   topTenIds: Set<string>;
-  newIds: Set<string>;
 }
 
 interface PreviewState {
@@ -24,12 +24,7 @@ interface PreviewState {
   width: number;
 }
 
-function describeLength(item: Title): string | undefined {
-  const episodes = item.seasons?.reduce((sum, season) => sum + season.episodes.length, 0);
-  return episodes ? `${episodes} Episode` : item.duration;
-}
-
-export function PosterRow({ title, items, topTenIds, newIds }: PosterRowProps) {
+export function PosterRow({ title, items, topTenIds }: PosterRowProps) {
   const { isFavorite, toggleFavorite } = useMoviesta();
   const [preview, setPreview] = useState<PreviewState | null>(null);
   const timerRef = useRef<number | undefined>(undefined);
@@ -81,22 +76,24 @@ export function PosterRow({ title, items, topTenIds, newIds }: PosterRowProps) {
           >
             <Link href={`/title/${preview.item.id}`} className="block">
               <SafeImage
-                src={preview.item.backdropUrl || preview.item.posterUrl}
+                path={preview.item.backdropPath}
+                kind="backdrop"
+                sizes="25rem"
                 alt=""
-                fallbackLabel={preview.item.title}
-                variant="backdrop"
                 className="aspect-[16/10] w-full"
               />
             </Link>
             <div className="space-y-4 p-5">
               <div className="flex items-center gap-3">
-                <Link
-                  href={`/watch/${preview.item.id}`}
-                  aria-label={`Putar ${preview.item.title}`}
-                  className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-canvas transition hover:bg-white/80"
-                >
-                  <Play className="ml-0.5 h-5 w-5 fill-current" />
-                </Link>
+                {preview.item.trailerKey && (
+                  <Link
+                    href={`/watch/${preview.item.id}`}
+                    aria-label={`Putar trailer ${preview.item.title}`}
+                    className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-canvas transition hover:bg-white/80"
+                  >
+                    <Play className="ml-0.5 h-5 w-5 fill-current" />
+                  </Link>
+                )}
                 <button
                   type="button"
                   onClick={() => toggleFavorite(preview.item.id)}
@@ -116,11 +113,16 @@ export function PosterRow({ title, items, topTenIds, newIds }: PosterRowProps) {
               </div>
               <p className="text-lg font-bold leading-snug">{preview.item.title}</p>
               <div className="flex items-center gap-3 text-sm">
-                <span className="inline-flex items-center gap-1 rounded-full bg-panel px-2.5 py-1 font-bold">
+                {preview.item.certification && (
+                  <span className="rounded-full bg-panel px-2.5 py-1 font-bold">
+                    {preview.item.certification}
+                  </span>
+                )}
+                <span className="font-bold">{preview.item.duration}</span>
+                <span className="inline-flex items-center gap-1">
                   <Star className="h-3.5 w-3.5 fill-current" />
-                  {preview.item.rating.toFixed(1)}
+                  {formatRating(preview.item.rating)}
                 </span>
-                <span className="font-bold">{describeLength(preview.item)}</span>
               </div>
               <p className="text-sm text-white/70">
                 {preview.item.genres.slice(0, 3).join("  •  ")}
@@ -138,20 +140,19 @@ export function PosterRow({ title, items, topTenIds, newIds }: PosterRowProps) {
           onPointerEnter={(e) => scheduleOpen(e, item)}
           onPointerLeave={scheduleClose}
           onPointerDown={closePreview}
-          className="relative aspect-[9/14] w-[42%] shrink-0 snap-start overflow-hidden rounded-lg -outline-offset-2 sm:w-[30%] md:w-[23%] lg:w-[calc((100%-6rem)/5)]"
+          className="relative aspect-[2/3] w-[42%] shrink-0 snap-start overflow-hidden rounded-lg -outline-offset-2 sm:w-[30%] md:w-[23%] lg:w-[calc((100%-6rem)/5)]"
         >
           <SafeImage
-            src={item.posterUrl}
-            alt=""
+            path={item.posterPath}
+            kind="poster"
+            sizes="(min-width: 64rem) 17vw, 42vw"
+            alt={item.title}
             fallbackLabel={item.title}
             className="h-full w-full"
           />
-          <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-3 pb-3 pt-14 text-sm font-bold leading-snug sm:text-base">
-            {item.title}
-          </span>
-          {newIds.has(item.id) && (
+          {item.hasNewEpisode && (
             <span className="absolute left-2.5 top-2.5 rounded-full bg-primary px-3 py-1 text-xs font-bold">
-              Baru
+              Episode Baru
             </span>
           )}
           {topTenIds.has(item.id) && (

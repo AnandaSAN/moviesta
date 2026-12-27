@@ -9,11 +9,11 @@ import { PosterGridSkeleton } from "@/components/PosterGridSkeleton";
 import { useMoviesta } from "@/context/MoviestaContext";
 
 export default function FavoritesPage() {
-  const { titles, favorites, isHydrated } = useMoviesta();
+  const { favorites, getTitleById, isHydrated, isLoadingTitles } = useMoviesta();
 
   const favoriteTitles = useMemo(
-    () => titles.filter((item) => favorites.includes(item.id)),
-    [titles, favorites]
+    () => favorites.flatMap((id) => getTitleById(id) ?? []).reverse(),
+    [favorites, getTitleById]
   );
 
   return (
@@ -21,7 +21,7 @@ export default function FavoritesPage() {
       <h1 className="text-3xl font-bold lg:text-4xl">Daftar Saya</h1>
 
       <div className="mt-8">
-        {!isHydrated ? (
+        {!isHydrated || (isLoadingTitles && favoriteTitles.length === 0) ? (
           <PosterGridSkeleton count={5} />
         ) : favoriteTitles.length === 0 ? (
           <EmptyState

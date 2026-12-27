@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Heart, Star } from "lucide-react";
 import { SafeImage } from "@/components/SafeImage";
 import { useMoviesta } from "@/context/MoviestaContext";
+import { formatRating, releaseYear, typeLabel } from "@/lib/format";
 import { Title } from "@/types/moviesta";
 
 interface MovieCardProps {
@@ -15,28 +16,23 @@ export function MovieCard({ item }: MovieCardProps) {
   const favorited = isHydrated && isFavorite(item.id);
 
   return (
-    <article className="group relative aspect-[9/14] overflow-hidden rounded-lg">
-      <Link
-        href={`/title/${item.id}`}
-        draggable={false}
-        className="block h-full w-full rounded-lg -outline-offset-2"
-      >
+    <article className="group relative">
+      <Link href={`/title/${item.id}`} draggable={false} className="block rounded-lg">
         <SafeImage
-          src={item.posterUrl}
+          path={item.posterPath}
+          kind="poster"
+          sizes="(min-width: 64rem) 17vw, 45vw"
           alt=""
-          fallbackLabel={item.title}
-          className="h-full w-full transition duration-500 group-hover:scale-105 motion-reduce:transition-none"
+          className="aspect-[2/3] w-full rounded-lg transition group-hover:brightness-110"
         />
-        <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/70 to-transparent px-3 pb-3 pt-16">
-          <span className="block text-sm font-bold leading-snug sm:text-base">{item.title}</span>
-          <span className="mt-1 flex items-center justify-between gap-2 text-xs text-white/80 sm:text-sm">
-            <span className="truncate">
-              {item.releaseYear} &bull; {item.type === "series" ? "Series" : "Film"}
-            </span>
-            <span className="inline-flex shrink-0 items-center gap-1">
-              <Star className="h-3.5 w-3.5 fill-current" />
-              {item.rating.toFixed(1)}
-            </span>
+        <span className="mt-3 line-clamp-2 font-bold leading-snug">{item.title}</span>
+        <span className="mt-1 flex items-center justify-between gap-2 text-sm text-white/70">
+          <span className="truncate">
+            {[releaseYear(item), typeLabel(item.type)].filter(Boolean).join(" • ")}
+          </span>
+          <span className="inline-flex shrink-0 items-center gap-1">
+            <Star className="h-3.5 w-3.5 fill-current" />
+            {formatRating(item.rating)}
           </span>
         </span>
       </Link>
