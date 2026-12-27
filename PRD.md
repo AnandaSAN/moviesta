@@ -50,6 +50,8 @@ Ingin mencari judul di TMDB, menambahkannya ke katalog, mengeluarkannya, serta m
 | Rute                      | Fungsi                  |
 | ------------------------- | ----------------------- |
 | `/`                       | Beranda public          |
+| `/film`                   | Jelajah film            |
+| `/series`                 | Jelajah series          |
 | `/catalog`                | Katalog dan filter      |
 | `/title/[id]`             | Detail film atau series |
 | `/favorites`              | Daftar favorit          |
@@ -81,7 +83,7 @@ Ingin mencari judul di TMDB, menambahkannya ke katalog, mengeluarkannya, serta m
 
 ## 8. Komponen yang disarankan
 
-**Public:** `Header`, `HeroBanner`, `ContentRow`, `PosterRow`, `ContinueWatchingRow`, `MovieCard`, `SearchBar`, `SearchDialog`, `CatalogFilters`, `FilterMenu`, `TitleDetails`, `EpisodeList`, `TrailerPlayer`, `Footer`.
+**Public:** `Header`, `HeroBanner`, `BrowsePage`, `ContentRow`, `PosterRow`, `ContinueWatchingRow`, `MovieCard`, `SearchBar`, `SearchDialog`, `CatalogFilters`, `FilterMenu`, `TitleDetails`, `EpisodeList`, `TrailerPlayer`, `Footer`.
 
 **Admin:** `AdminSidebar`, `AdminHeader`, `StatCard`, `TitleTable`, `ConfirmDialog`.
 

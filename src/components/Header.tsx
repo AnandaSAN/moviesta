@@ -10,8 +10,8 @@ import { useMoviesta } from "@/context/MoviestaContext";
 import { useDismiss } from "@/lib/useDismiss";
 
 const NAV_ITEMS = [
-  { href: "/catalog?type=series", label: "Series", icon: Tv },
-  { href: "/catalog?type=movie", label: "Film", icon: Clapperboard },
+  { href: "/series", type: "series", label: "Series", icon: Tv },
+  { href: "/film", type: "movie", label: "Film", icon: Clapperboard },
   { href: "/favorites", label: "Daftar Saya", icon: Heart },
 ];
 
@@ -43,11 +43,10 @@ export function Header() {
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  const isActive = (href: string) => {
-    const [path, query] = href.split("?");
-    if (pathname !== path) return false;
-    return !query || searchParams.get("type") === new URLSearchParams(query).get("type");
-  };
+  // The filtered catalog still belongs to the Film or Series section
+  const isActive = (item: { href: string; type?: string }) =>
+    pathname === item.href ||
+    (pathname === "/catalog" && !!item.type && searchParams.get("type") === item.type);
 
   // The catalog has its own search field, so the header only shows the icon there
   const showSearchField = pathname !== "/catalog";
@@ -64,9 +63,9 @@ export function Header() {
             <Link
               key={item.href}
               href={item.href}
-              aria-current={isActive(item.href) ? "page" : undefined}
+              aria-current={isActive(item) ? "page" : undefined}
               className={`text-base transition hover:text-white ${
-                isActive(item.href) ? "font-bold text-white" : "text-white/80"
+                isActive(item) ? "font-bold text-white" : "text-white/80"
               }`}
             >
               {item.label}

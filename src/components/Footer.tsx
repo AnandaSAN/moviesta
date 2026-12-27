@@ -9,8 +9,8 @@ const TMDB_LOGO_URL =
 
 const EXPLORE_LINKS = [
   { href: "/catalog", label: "Semua Katalog" },
-  { href: "/catalog?type=movie", label: "Film" },
-  { href: "/catalog?type=series", label: "Series" },
+  { href: "/film", label: "Film" },
+  { href: "/series", label: "Series" },
   { href: "/favorites", label: "Daftar Saya" },
 ];
 

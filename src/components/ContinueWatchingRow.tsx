@@ -5,21 +5,23 @@ import { Star, X } from "lucide-react";
 import { ContentRow } from "@/components/ContentRow";
 import { SafeImage } from "@/components/SafeImage";
 import { useMoviesta } from "@/context/MoviestaContext";
-import { formatRating } from "@/lib/format";
-import { Title, WatchEntry } from "@/types/moviesta";
+import { formatRating, typeLabel } from "@/lib/format";
+import { ContentType, Title, WatchEntry } from "@/types/moviesta";
 
-export function ContinueWatchingRow() {
+/** Shows every title in the watch history, or only those of one type. */
+export function ContinueWatchingRow({ type }: { type?: ContentType }) {
   const { watchHistory, getTitleById, removeFromWatchHistory } = useMoviesta();
 
   // A title may still be loading, or no longer exist on TMDB
   const items = watchHistory
     .map((entry) => ({ entry, title: getTitleById(entry.id) }))
-    .filter((row): row is { entry: WatchEntry; title: Title } => row.title !== undefined);
+    .filter((row): row is { entry: WatchEntry; title: Title } => row.title !== undefined)
+    .filter((row) => !type || row.title.type === type);
 
   if (items.length === 0) return null;
 
   return (
-    <ContentRow title="Melanjutkan Tonton Film">
+    <ContentRow title={`Melanjutkan Tonton ${typeLabel(type ?? "movie")}`}>
       {items.map(({ entry, title }) => (
         <div
           key={entry.id}

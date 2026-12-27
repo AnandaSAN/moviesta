@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Info, Star } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import { SafeImage } from "@/components/SafeImage";
 import { formatRating } from "@/lib/format";
 import { Title } from "@/types/moviesta";
@@ -11,9 +11,11 @@ const AUTO_ADVANCE_MS = 7000;
 
 interface HeroBannerProps {
   featuredTitles: Title[];
+  /** Page heading and controls shown over the image; the slide title then drops to h2. */
+  toolbar?: ReactNode;
 }
 
-export function HeroBanner({ featuredTitles }: HeroBannerProps) {
+export function HeroBanner({ featuredTitles, toolbar }: HeroBannerProps) {
   const [index, setIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
@@ -31,6 +33,7 @@ export function HeroBanner({ featuredTitles }: HeroBannerProps) {
 
   const activeIndex = index % count;
   const active = featuredTitles[activeIndex];
+  const SlideHeading = toolbar ? "h2" : "h1";
 
   return (
     <section
@@ -61,9 +64,17 @@ export function HeroBanner({ featuredTitles }: HeroBannerProps) {
         <div className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-canvas to-transparent" />
       </div>
 
+      {toolbar && (
+        <div className="absolute inset-x-0 top-0 z-20 pt-6 lg:pt-10">
+          <div className="public-container">{toolbar}</div>
+        </div>
+      )}
+
       <div className="public-container relative pb-12 pt-32 lg:pb-20">
         <div className="max-w-2xl">
-          <h1 className="text-3xl font-bold sm:text-4xl lg:text-5xl">{active.title}</h1>
+          <SlideHeading className="text-3xl font-bold sm:text-4xl lg:text-5xl">
+            {active.title}
+          </SlideHeading>
           <p className="mt-4 line-clamp-3 text-sm leading-relaxed sm:text-base lg:text-lg">
             {active.synopsis}
           </p>

@@ -10,7 +10,6 @@ import { PosterGridSkeleton } from "@/components/PosterGridSkeleton";
 import { SearchBar } from "@/components/SearchBar";
 import { useMoviesta } from "@/context/MoviestaContext";
 import {
-  CatalogFilterState,
   countActiveFilters,
   defaultSort,
   matchesFilters,
@@ -18,47 +17,12 @@ import {
   parseSort,
   sortTitles,
 } from "@/lib/catalogFilters";
+import { changeFilters, clearFilters, replaceParams, toggleGenre } from "@/lib/filterUrl";
 import { searchCatalog } from "@/lib/search";
 
 const QUERY_DEBOUNCE_MS = 300;
 
 const HEADINGS = { all: "Film & Series", movie: "Film", series: "Series" };
-
-/** Updates filters in the URL without a navigation; useSearchParams picks up the change. */
-function replaceParams(changes: Record<string, string | string[] | null>) {
-  const params = new URLSearchParams(window.location.search);
-  for (const [key, value] of Object.entries(changes)) {
-    params.delete(key);
-    for (const entry of [value ?? []].flat()) {
-      if (entry) params.append(key, entry);
-    }
-  }
-  const search = params.toString();
-  window.history.replaceState(
-    null,
-    "",
-    search ? `${window.location.pathname}?${search}` : window.location.pathname
-  );
-}
-
-function changeFilters({ type, genres, decade, minRating }: Partial<CatalogFilterState>) {
-  replaceParams({
-    ...(type !== undefined && { type: type === "all" ? null : type }),
-    ...(genres !== undefined && { genre: genres }),
-    ...(decade !== undefined && { decade: decade === null ? null : String(decade) }),
-    ...(minRating !== undefined && { rating: minRating === null ? null : String(minRating) }),
-  });
-}
-
-function toggleGenre(genre: string) {
-  // Read the URL rather than the last render, so quick taps do not undo each other
-  const { genres } = parseFilters(new URLSearchParams(window.location.search));
-  changeFilters({
-    genres: genres.includes(genre) ? genres.filter((item) => item !== genre) : [...genres, genre],
-  });
-}
-
-const clearFilters = () => changeFilters({ genres: [], decade: null, minRating: null });
 
 function CatalogContent() {
   const searchParams = useSearchParams();
