@@ -73,7 +73,7 @@ Path file pada item lama merujuk ke kode sebelum migrasi. Item yang belum dicent
 
 ## Prioritas 5: Kualitas kode
 
-- [ ] 18. Belum ada tes dan CI; mulai dari `storage`, `tmdb`, dan kurasi katalog
+- [ ] 18. Tes dan CI sudah ada untuk `search`, `catalogFilters`, `rows`, dan `storage`; sisa: `tmdb`
 - [x] 19. Belum ada `error.tsx` dan validasi isi localStorage; satu data rusak bisa membuat halaman crash
 - [x] 20. Warna ditulis langsung lebih dari 100 kali (misalnya `bg-[#121722]`); pakai token di `src/app/globals.css`
 - [ ] 21. README sudah ditulis ulang; sisa: lima SVG bawaan di `public/` tidak terpakai

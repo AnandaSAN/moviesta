@@ -4,6 +4,8 @@ Katalog film dan series bergaya platform streaming, dibuat sebagai proyek portof
 
 **[Lihat situsnya →](https://moviesta-nine.vercel.app)**
 
+[![CI](https://github.com/AnandaSAN/moviesta/actions/workflows/ci.yml/badge.svg)](https://github.com/AnandaSAN/moviesta/actions/workflows/ci.yml)
+
 ![Beranda Moviesta dengan banner film unggulan](docs/screenshots/home.jpg)
 
 ## Yang bisa dilakukan
@@ -44,6 +46,7 @@ Katalog film dan series bergaya platform streaming, dibuat sebagai proyek portof
 - TypeScript
 - Tailwind CSS 4
 - [Lucide](https://lucide.dev) untuk ikon
+- [Vitest](https://vitest.dev) untuk tes, dijalankan otomatis dengan GitHub Actions
 - [TMDB API](https://developer.themoviedb.org), dipanggil dari server supaya token tidak sampai ke browser
 
 ## Batasan
@@ -79,6 +82,16 @@ Proyek ini berfokus pada antarmuka, jadi tidak memakai database atau akun penggu
    ```
 
 Token juga dibutuhkan saat `npm run build`.
+
+### Pemeriksaan
+
+```bash
+npm test
+npm run lint
+npm run typecheck
+```
+
+Tes mencakup pencarian, filter, pembagian baris poster, dan penyimpanan lokal. Semua perintah ini berjalan tanpa token TMDB.
 
 ## Atribusi
 
