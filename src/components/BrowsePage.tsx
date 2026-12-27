@@ -1,13 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { Film, SlidersHorizontal } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useLayoutEffect, useMemo, useState } from "react";
 import { ContinueWatchingRow } from "@/components/ContinueWatchingRow";
 import { EmptyState } from "@/components/EmptyState";
 import { FilterDialog } from "@/components/FilterDialog";
-import { FilterMenu } from "@/components/FilterMenu";
 import { ActiveFilterChips, SORT_LABELS } from "@/components/filterOptions";
 import { HeroBanner } from "@/components/HeroBanner";
 import { MovieCard } from "@/components/MovieCard";
@@ -35,7 +33,8 @@ interface BrowseRowsProps {
 function BrowseRows({ type, rows, topTen }: BrowseRowsProps) {
   const label = typeLabel(type);
   return (
-    <div className="space-y-12 lg:space-y-20">
+    // The first heading leaves room for the filter button beside it
+    <div className="space-y-12 lg:space-y-20 [&>section:first-child_h2]:pr-14 md:[&>section:first-child_h2]:pr-28">
       <ContinueWatchingRow type={type} />
       <PosterRow title={`${label} Pilihan Moviesta`} items={rows.curated} topTenIds={topTen} />
       <PosterRow title={`Top Rating ${label} Hari Ini`} items={rows.topRated} topTenIds={topTen} />
@@ -75,57 +74,56 @@ function BrowseContent({ titles, ...rowsProps }: BrowseRowsProps & { titles: Cat
   };
 
   return (
-    <>
-      <div className="public-container mt-2 flex items-center justify-between gap-4 lg:mt-4">
-        <p role="status" className="text-sm text-white/70">
+    <div className="relative">
+      {/* Shares the line of the first row's heading; the heights match its line height */}
+      <div className="public-container pointer-events-none absolute inset-x-0 top-0 z-10 flex h-7 items-center justify-between gap-4 sm:h-8 lg:h-[2.667rem]">
+        <p role="status" className="text-xl font-bold sm:text-2xl lg:text-[2rem]">
           {isFiltering && `${results.length} judul`}
         </p>
         <button
           type="button"
           onClick={() => setFilterOpen(true)}
           aria-haspopup="dialog"
-          className={`inline-flex h-9 items-center gap-2 rounded-full border bg-panel px-3.5 text-sm transition ${
+          className={`pointer-events-auto relative inline-flex h-9 w-9 shrink-0 items-center justify-center gap-2 rounded-full border bg-panel text-sm transition md:w-auto md:px-3.5 ${
             activeCount > 0 ? "border-white" : "border-white/20 hover:border-white/50"
           }`}
         >
-          <SlidersHorizontal className="h-3.5 w-3.5" />
-          Filter
+          <SlidersHorizontal className="h-4 w-4 md:h-3.5 md:w-3.5" />
+          <span className="sr-only md:not-sr-only">Filter</span>
           {activeCount > 0 && (
-            <span className="min-w-5 rounded-full bg-white px-1.5 text-center text-xs font-bold leading-5 text-canvas">
+            <span className="absolute -right-1.5 -top-1.5 min-w-5 rounded-full md:static bg-white px-1.5 text-center text-xs font-bold leading-5 text-canvas">
               {activeCount}
             </span>
           )}
         </button>
       </div>
 
-      <div className="mt-4 lg:mt-6">
-        {isFiltering ? (
-          <div className="public-container space-y-6">
-            <ActiveFilterChips
-              filters={filters}
-              onChange={changeFilters}
-              onToggleGenre={toggleGenre}
-              sort={isSorted ? { label: SORT_LABELS[sortBy], onRemove: resetSort } : undefined}
-              onClear={clearAll}
+      {isFiltering ? (
+        <div className="public-container space-y-6 pt-12 lg:pt-18">
+          <ActiveFilterChips
+            filters={filters}
+            onChange={changeFilters}
+            onToggleGenre={toggleGenre}
+            sort={isSorted ? { label: SORT_LABELS[sortBy], onRemove: resetSort } : undefined}
+            onClear={clearAll}
+          />
+          {results.length > 0 ? (
+            <div className="poster-grid">
+              {results.map((item) => (
+                <MovieCard key={item.id} item={item} />
+              ))}
+            </div>
+          ) : (
+            <EmptyState
+              icon={Film}
+              title="Tidak ada judul yang cocok"
+              description="Coba kurangi filter yang sedang aktif."
             />
-            {results.length > 0 ? (
-              <div className="poster-grid">
-                {results.map((item) => (
-                  <MovieCard key={item.id} item={item} />
-                ))}
-              </div>
-            ) : (
-              <EmptyState
-                icon={Film}
-                title="Tidak ada judul yang cocok"
-                description="Coba kurangi filter yang sedang aktif."
-              />
-            )}
-          </div>
-        ) : (
-          <BrowseRows {...rowsProps} />
-        )}
-      </div>
+          )}
+        </div>
+      ) : (
+        <BrowseRows {...rowsProps} />
+      )}
 
       {filterOpen && (
         <FilterDialog
@@ -143,7 +141,7 @@ function BrowseContent({ titles, ...rowsProps }: BrowseRowsProps & { titles: Cat
           onClose={() => setFilterOpen(false)}
         />
       )}
-    </>
+    </div>
   );
 }
 
@@ -152,14 +150,11 @@ export function BrowsePage({ type }: { type: ContentType }) {
   const { titles, isLoadingTitles } = useMoviesta();
   const label = typeLabel(type);
 
-  const { ofType, rows, genres, topTen } = useMemo(() => {
+  const { ofType, rows, topTen } = useMemo(() => {
     const ofType = titles.filter((item) => item.type === type);
     return {
       ofType,
       rows: buildRows(ofType),
-      genres: [...new Set(ofType.flatMap((item) => item.genres))].sort((a, b) =>
-        a.localeCompare(b)
-      ),
       topTen: topTenIds(titles),
     };
   }, [titles, type]);
@@ -183,42 +178,18 @@ export function BrowsePage({ type }: { type: ContentType }) {
     <div className="pb-20">
       <HeroBanner
         featuredTitles={rows.featured}
-        toolbar={
-          <div className="flex items-center gap-3 lg:gap-4">
-            <h1 className="text-2xl font-bold lg:mr-2 lg:text-3xl">{label}</h1>
-            {/* On small screens the genres are in the filter pop-up */}
-            <div className="hidden md:block">
-              <FilterMenu label="Genre" panelClassName="w-60 sm:w-96">
-                {/* The scroller is separate: a height limit on the columns would add a third one */}
-                <div className="max-h-80 overflow-y-auto p-2">
-                  <ul className="columns-2 gap-1">
-                    {genres.map((genre) => (
-                      <li key={genre} className="break-inside-avoid">
-                        <Link
-                          href={`/catalog?type=${type}&genre=${encodeURIComponent(genre)}`}
-                          className="block rounded-lg px-3 py-2.5 text-sm -outline-offset-2 transition hover:bg-panel"
-                        >
-                          {genre}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </FilterMenu>
-            </div>
-          </div>
-        }
+        toolbar={<h1 className="text-2xl font-bold lg:text-3xl">{label}</h1>}
       />
       {/* The rows are the fallback, so they are in the HTML before the URL filters are known */}
-      <Suspense
-        fallback={
-          <div className="mt-15 lg:mt-19">
+      <div className="mt-2 lg:mt-4">
+        <Suspense
+          fallback={
             <BrowseRows type={type} rows={rows} topTen={topTen} />
-          </div>
-        }
-      >
-        <BrowseContent type={type} titles={ofType} rows={rows} topTen={topTen} />
-      </Suspense>
+          }
+        >
+          <BrowseContent type={type} titles={ofType} rows={rows} topTen={topTen} />
+        </Suspense>
+      </div>
     </div>
   );
 }

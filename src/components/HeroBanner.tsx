@@ -70,7 +70,7 @@ export function HeroBanner({ featuredTitles, toolbar }: HeroBannerProps) {
         </div>
       )}
 
-      <div className="public-container relative pb-12 pt-32 lg:pb-20">
+      <div className={`public-container relative pt-32 ${toolbar ? "pb-8 lg:pb-12" : "pb-12 lg:pb-20"}`}>
         <div className="max-w-2xl">
           <SlideHeading className="text-3xl font-bold sm:text-4xl lg:text-5xl">
             {active.title}
